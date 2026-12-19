@@ -4,7 +4,7 @@
 
 Naxus is a small native macOS app, not a browser extension and not a new browser. It is free, open source, and has no server: you bring your own AI provider.
 
-> Status: early (0.2). It works day to day, but expect rough edges. Issues and pull requests are welcome.
+> Status: early. It works day to day, but expect rough edges. Issues and pull requests are welcome.
 
 ## What it does
 
@@ -36,9 +36,19 @@ Pick a provider in **Settings → AI**. Requests go straight from your Mac to th
 
 API keys are stored in the macOS Keychain, never in a file. The model list is loaded from the provider, and a Test button checks the connection.
 
-## Install (build from source)
+## Install
 
-Requirements: macOS 14 or later and the Swift toolchain (`xcode-select --install`).
+**Download:** get the latest `Naxus-x.y.z.zip` from [Releases](https://github.com/SH1NTSU/naxus/releases/latest), unzip it, and move Naxus to your Applications folder. It needs macOS 14 or later and runs on Apple silicon and Intel.
+
+Naxus is not notarized by Apple yet, so macOS blocks the first launch. Open it once, then go to **System Settings → Privacy & Security** and click **Open Anyway**. Or run this once in Terminal:
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Naxus.app
+```
+
+After you update to a new version, macOS may ask for the Accessibility permission again. If the panel stops following your browser, remove Naxus from the Accessibility list and add it back.
+
+**Or build from source** (needs the Swift toolchain, `xcode-select --install`):
 
 ```sh
 git clone https://github.com/SH1NTSU/naxus.git

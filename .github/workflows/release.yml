@@ -1,0 +1,39 @@
+name: Release
+# Push a tag like v0.3.0 to build Naxus.app for Apple silicon and Intel and attach it to a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build app
+        env:
+          NAXUS_SIGN: "-"
+          NAXUS_UNIVERSAL: "1"
+        run: |
+          export NAXUS_VERSION="${GITHUB_REF_NAME#v}"
+          ./scripts/build-app.sh
+          lipo -archs build/Naxus.app/Contents/MacOS/Naxus
+          codesign --verify --deep --strict build/Naxus.app
+      - name: Zip
+        run: ditto -c -k --keepParent build/Naxus.app "Naxus-${GITHUB_REF_NAME#v}.zip"
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cat > notes.md <<'NOTES'
+          **Install:** download the zip below, unzip it, and move Naxus to your Applications folder.
+
+          Naxus is not notarized by Apple yet, so macOS blocks the first launch. Open it once, then go to System Settings → Privacy & Security and click **Open Anyway**. Or run this in Terminal:
+
+          ```sh
+          xattr -dr com.apple.quarantine /Applications/Naxus.app
+          ```
+
+          Requires macOS 14 or later. Works on Apple silicon and Intel. See the README for setup and AI providers.
+          NOTES
+          gh release create "$GITHUB_REF_NAME" "Naxus-${GITHUB_REF_NAME#v}.zip" --title "Naxus ${GITHUB_REF_NAME#v}" --notes-file notes.md --generate-notes

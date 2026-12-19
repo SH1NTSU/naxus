@@ -1,13 +1,20 @@
 #!/bin/zsh
-# Builds build/Naxus.app: SwiftPM binary + web/panel.html + Info.plist, signed with the
-# Apple Development identity so macOS keeps the Accessibility/Automation grants across rebuilds.
+# Builds build/Naxus.app: SwiftPM binary + web/ + Info.plist.
+# By default it signs with your Apple Development identity when you have one, so macOS keeps the
+# Accessibility/Automation grants across rebuilds, and falls back to an ad-hoc signature.
+#   NAXUS_SIGN=-          force an ad-hoc signature (used for the public release zip)
+#   NAXUS_UNIVERSAL=1     build for Apple silicon and Intel (needs Xcode)
+#   NAXUS_VERSION=0.3.0   version written into Info.plist
 set -e
 cd "${0:A:h}/.."
-swift build -c release
+ARCH=()
+[[ -n "$NAXUS_UNIVERSAL" ]] && ARCH=(--arch arm64 --arch x86_64)
+swift build -c release $ARCH
+BIN=$(swift build -c release $ARCH --show-bin-path)
 APP=build/Naxus.app
 rm -rf $APP
 mkdir -p $APP/Contents/MacOS $APP/Contents/Resources
-cp .build/release/Naxus $APP/Contents/MacOS/Naxus
+cp "$BIN/Naxus" $APP/Contents/MacOS/Naxus
 cp web/*.html web/*.js web/*.css $APP/Contents/Resources/
 cat > $APP/Contents/Info.plist <<'EOF'
 <?xml version="1.0" encoding="UTF-8"?>
@@ -26,7 +33,10 @@ cat > $APP/Contents/Info.plist <<'EOF'
   <key>NSAppleEventsUsageDescription</key><string>Naxus reads the page in your browser tab so it can answer questions about it.</string>
 </dict></plist>
 EOF
+[[ -n "$NAXUS_VERSION" ]] && /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $NAXUS_VERSION" $APP/Contents/Info.plist
 swift scripts/make-icon.swift build/AppIcon.iconset && iconutil -c icns build/AppIcon.iconset -o $APP/Contents/Resources/AppIcon.icns
-ID=$(security find-identity -p codesigning -v | awk -F'"' '/Apple Development/{print $2; exit}')
+ID=$NAXUS_SIGN
+[[ -z "$ID" ]] && ID=$(security find-identity -p codesigning -v | awk -F'"' '/Apple Development/{print $2; exit}')
 codesign --force --sign "${ID:--}" $APP
-echo "built $APP (signed: ${ID:-ad-hoc})"
+[[ "${ID:--}" == "-" ]] && ID=ad-hoc
+echo "built $APP (signed: $ID)"
