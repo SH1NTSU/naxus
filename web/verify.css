@@ -1,0 +1,42 @@
+/* Verify: the verdict is a tag in the colour of its outcome, the reason reads like a note in the margin. */
+.vf-tag{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.vf-tag:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--k,var(--mut));flex:none}
+.vf-tag[data-vf=supported],.vf-box[data-vf=supported]{--k:var(--ok)}
+.vf-tag[data-vf=disputed],.vf-box[data-vf=disputed]{--k:var(--take)}
+.vf-tag[data-vf=false],.vf-box[data-vf=false],.vf-tag[data-vf=err],.vf-box[data-vf=err]{--k:var(--err)}
+.vf-tag[data-vf=unclear],.vf-box[data-vf=unclear]{--k:var(--mut)}
+
+/* quiet text controls: Verify, Retry, Stop, Dismiss */
+.vf-go{font-size:11.5px;line-height:1.35;color:var(--mut);border-bottom:1px solid var(--line2);white-space:nowrap;flex:none}
+.vf-go:hover{color:var(--fg);border-color:var(--fg)}
+.vf-go.vf-bad{color:var(--err)}
+.vf-run{display:inline-flex;flex:none;align-self:center}
+
+.vf-box{--k:var(--line2);margin-top:10px;padding-left:12px;border-left:1px solid var(--k);cursor:default;animation:vin .26s var(--ease)}
+.vf-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 10px}
+.vf-conf{font:10.5px var(--mono);color:var(--faint)}
+.vf-why{margin:4px 0 0;font:14px/1.6 var(--serif);color:var(--fg);text-wrap:pretty;overflow-wrap:anywhere}
+.vf-settle{margin:6px 0 0;font:13px/1.55 var(--serif);color:var(--mut);text-wrap:pretty;overflow-wrap:anywhere}
+.vf-note{margin-top:8px;font:italic 12.5px/1.5 var(--serif);color:var(--mut)}
+.vf-srcs{display:flex;flex-direction:column;align-items:flex-start;gap:3px;margin-top:9px}
+.vf-s{display:flex;align-items:baseline;gap:8px;max-width:100%;text-align:left;font-size:12.5px;color:var(--fg)}
+.vf-s:before{content:"↳";font:10.5px var(--mono);color:var(--faint);flex:none}
+.vf-st{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid var(--line2)}
+.vf-s:hover .vf-st{border-color:var(--fg)}
+.vf-sh{font:10.5px var(--mono);color:var(--faint);flex:none}
+.vf-err{color:var(--err);font-size:12.5px;line-height:1.5;overflow-wrap:anywhere}
+.vf-acts{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:10px;font-size:12px;color:var(--mut)}
+.vf-acts button{border-bottom:1px solid var(--line2)}
+.vf-acts button:hover:not(:disabled){color:var(--fg);border-color:var(--fg)}
+.vf-acts button:disabled{color:var(--faint);border-color:transparent;cursor:default}
+
+/* above the feed: verify-all progress, then verdicts on selected text */
+.vf-all{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:12.5px;color:var(--mut);animation:vin .22s var(--ease)}
+.vf-allt{flex:1 0 auto;white-space:nowrap;color:var(--fg)}
+.vf-bar{flex-basis:100%;height:2px;background:var(--s3);border-radius:2px;overflow:hidden}
+.vf-bar i{display:block;height:100%;background:var(--fg);transition:width .3s var(--ease)}
+.vf-sel{padding:11px 0 12px;border-bottom:1px solid var(--line)}
+.vf-selh{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.vf-lbl{font:italic 13px/1.2 var(--serif);color:var(--mut)}
+.vf-q{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-top:4px;font:14px/1.5 var(--serif);color:var(--fg);quotes:"“" "”";overflow-wrap:anywhere}
+.ent.open .h .vf-tag{display:none}

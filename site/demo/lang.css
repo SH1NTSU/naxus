@@ -1,0 +1,116 @@
+/* Language mode (lang.js): the caption line you are hearing, set like a note in the margin. */
+.lg{position:relative;container:lg/inline-size;margin-bottom:calc(var(--pad) + 8px);animation:vin .3s var(--ease) both}
+.lg [hidden]{display:none!important}
+.lg-now{font:500 11px var(--mono);color:var(--fg);background:var(--s2);border-radius:4px;padding:1px 6px 1px 5px;display:inline-flex;align-items:center;gap:5px;animation:lg-pop .2s var(--ease)}
+.lg-now:before{content:"";width:5px;height:5px;border-radius:50%;background:var(--acc)}
+.lg-now:hover{background:var(--acc);color:var(--onacc)}
+.lg-now:hover:before{background:var(--onacc)}
+
+/* three lines: the one before, the one being said, the one after. The time column lines up with Chapters. */
+.lg-lines{outline:none;border-radius:var(--r2)}
+.lg-lines:focus-visible{outline:2px solid var(--fg);outline-offset:4px}
+.lg-lines.lg-roll .lg-ln{animation:lg-roll .28s var(--ease) both}
+@keyframes lg-roll{from{opacity:0;transform:translateY(7px)}}
+@keyframes lg-pop{from{opacity:0;transform:scale(.9)}}
+.lg-ln{display:grid;grid-template-columns:46px 1fr;column-gap:12px;align-items:baseline;cursor:pointer}
+.lg-ln .ts{text-align:right;color:var(--faint);border-radius:4px;padding:1px 0}
+.lg-ts:hover{color:var(--fg);text-decoration:underline;text-underline-offset:3px}
+.lg-tx{min-width:0;font-family:var(--serif);overflow-wrap:anywhere}
+.lg-prev,.lg-next{color:var(--faint);padding:2px 0}
+.lg-prev .lg-tx,.lg-next .lg-tx{font-size:13px;line-height:1.45;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg-prev:hover,.lg-next:hover{color:var(--mut)}
+.lg-none{cursor:default;visibility:hidden}
+.lg-cur{--lg-fs:clamp(16px,4.75cqw,19px);padding:5px 0 6px;min-height:calc(2*1.42*var(--lg-fs) + 11px);align-items:start;cursor:default}
+.lg-cur .ts{color:var(--fg);margin-top:calc(.42*var(--lg-fs))}
+.lg-cur .lg-tx{font-size:var(--lg-fs);line-height:1.42;color:var(--fg);text-wrap:pretty}
+.lg-away .lg-cur .ts{color:var(--mut)}
+
+/* a word is a small button; saved words carry the highlighter */
+.lg-wd{cursor:pointer;border-radius:3px;padding:0 1px;margin:0 -1px;transition:background-color .12s}
+.lg-wd:hover{background:var(--s2)}
+.lg-wd:focus-visible{outline:2px solid var(--fg);outline-offset:1px}
+.lg-wd.lg-known{color:var(--take)}
+.lg-wd.lg-known:hover{background:var(--s2)}
+.lg-wd.lg-sel,.lg-wd.lg-sel:hover{background:var(--fg);color:var(--bg)}
+
+.lg-acts{display:flex;align-items:center;gap:14px;margin:6px 0 0 58px;min-height:26px}
+.lg-exb{padding:3px 10px}
+.lg-link{font-size:12px;color:var(--mut);border-bottom:1px solid var(--line2)}
+.lg-link:hover{color:var(--fg);border-color:var(--fg)}
+.lg-level{margin-left:auto;color:var(--mut)}
+.lg-level:empty{display:none}
+
+/* the explanation hangs off the line like the long text of a moment */
+.lg-ex{margin:10px 0 0 58px;padding:1px 10px 1px 12px;border-left:1px solid var(--line2);max-height:min(264px,38vh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.lg-ex.lg-in{animation:lg-open .26s var(--ease)}
+@keyframes lg-open{from{opacity:0;transform:translateY(-5px)}}
+.lg-ex p{margin:0}
+.lg-ex .think{margin:2px 0 10px}
+.lg-sk .shim:last-child{margin-bottom:2px}
+.lg-tr{font:15px/1.55 var(--serif);color:var(--fg);text-wrap:pretty}
+.lg-ex .lg-lit{font:italic 12.5px/1.5 var(--serif);color:var(--mut);margin-top:3px}
+.lg-err{color:var(--err);font-size:12.5px;line-height:1.5}
+.lg-err .tsp{margin-left:4px}
+.lg-words{margin-top:9px}
+.lg-w{display:flex;align-items:flex-start;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.lg-wm,.lg-vm{flex:1;min-width:0}
+.lg-eh{display:flex;flex-wrap:wrap;align-items:baseline;column-gap:8px}
+.lg-ew{font:600 14.5px/1.35 var(--serif);color:var(--fg);overflow-wrap:anywhere}
+.lg-el{font:italic 13px/1.35 var(--serif);color:var(--mut)}
+.lg-el:before{content:"→ ";font-style:normal;color:var(--faint)}
+.lg-es{font:11px/1.35 var(--mono);color:var(--mut)}
+.lg-ep{font:500 10px/1.35 var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--faint)}
+.lg-wdef{color:var(--mut);font-size:12.5px;line-height:1.45;overflow-wrap:anywhere}
+.lg-sv{flex:none;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line2);margin-top:1px}
+.lg-sv:hover{color:var(--fg);border-color:var(--fg)}
+.lg-sv:disabled{cursor:default;border-color:transparent;color:var(--faint)}
+.lg-sv.lg-done{color:var(--mut)}
+.lg-sv.lg-done:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--ok);margin-right:5px;vertical-align:1px}
+.lg-gr{margin-top:4px;padding-top:9px;border-top:1px solid var(--line)}
+.lg-sub{font:italic 12.5px/1.2 var(--serif);color:var(--mut);margin-bottom:4px}
+.lg-g{font:13.5px/1.55 var(--serif);color:var(--fg);text-wrap:pretty}
+.lg-ex .lg-g+.lg-g{margin-top:5px}
+.lg-g b{font-weight:600;color:var(--term)}
+
+/* word popover: opens from the word */
+.lg-pop{position:absolute;z-index:20;width:min(270px,100%);padding:9px 26px 9px 12px;background:var(--s1);border:1px solid var(--line2);border-radius:var(--r);box-shadow:0 10px 28px color-mix(in srgb,#000 28%,transparent);transform-origin:var(--lg-ax,20px) 0}
+.lg-pop.lg-in{animation:lg-word .2s var(--ease)}
+@keyframes lg-word{from{opacity:0;transform:translateY(-4px) scale(.96)}}
+.lg-pop:before{content:"";position:absolute;top:-5px;left:calc(var(--lg-ax,20px) - 4px);width:8px;height:8px;background:var(--s1);border:1px solid var(--line2);border-width:1px 0 0 1px;transform:rotate(45deg)}
+.lg-pop .lg-wdef{color:var(--fg);font:13.5px/1.5 var(--serif);margin-top:2px}
+.lg-pf{margin-top:6px}
+.lg-px{position:absolute;top:4px;right:5px;width:20px;height:20px;border-radius:5px;color:var(--faint);font-size:14px;line-height:1}
+.lg-px:hover{background:var(--s2);color:var(--fg)}
+
+/* vocabulary */
+.lg-voc{margin:12px 0 0 58px;border-top:1px solid var(--line)}
+.lg-voch{display:flex;align-items:baseline;gap:8px;width:100%;padding:7px 0 0;text-align:left;color:var(--mut)}
+.lg-voch:hover{color:var(--fg)}
+.lg-vocl{font:italic 13px/1.2 var(--serif)}
+.lg-vocn{font:500 10.5px var(--mono);color:var(--mut)}
+.lg-vocx{margin-left:auto;font:13px var(--mono);color:var(--faint)}
+.lg-vocx:before{content:"+"}
+.lg-open .lg-vocx:before{content:"–"}
+.lg-vlist{margin-top:6px;max-height:min(190px,30vh);overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--line2) transparent;animation:lg-open .24s var(--ease)}
+.lg-vlist .shim{margin-top:8px}
+.lg-vempty{font:italic 12.5px/1.5 var(--serif);color:var(--faint);padding:4px 0 2px}
+.lg-v{display:flex;align-items:baseline;gap:8px;padding:5px 0;border-top:1px solid var(--line)}
+.lg-v:first-child{border-top:0}
+.lg-v .lg-wdef{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lg-go{cursor:pointer;border-radius:3px}
+.lg-go:hover .lg-ew{color:var(--fg)}
+.lg-go:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.lg-vt{flex:none;color:var(--faint)}
+.lg-rm{flex:none;width:18px;height:18px;border-radius:4px;color:var(--faint);font-size:13px;line-height:1;opacity:0;transition:opacity .12s}
+.lg-v:hover .lg-rm,.lg-rm:focus-visible{opacity:1}
+.lg-rm:hover{background:var(--s2);color:var(--err)}
+.lg-v.lg-gone{opacity:.35;pointer-events:none}
+.lg-v.lg-gone .lg-ew{text-decoration:line-through}
+@media (hover:none){.lg-rm{opacity:1}}
+
+/* narrow panel: give the text the full width */
+@container lg (max-width:330px){
+  .lg-ln{grid-template-columns:38px 1fr;column-gap:9px}
+  .lg-acts,.lg-ex,.lg-voc{margin-left:0}
+  .lg-acts{gap:12px}
+}

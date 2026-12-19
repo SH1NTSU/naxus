@@ -1,0 +1,58 @@
+/* Recall: the search field at the top of the Notes tab, its results and the cited answer. */
+#rc{margin:0 0 calc(var(--pad) + 8px)}
+#rc.rc-on{padding-bottom:var(--pad);border-bottom:1px solid var(--line2)}
+.rc-field{display:flex;align-items:center;gap:9px;padding:0 0 8px;border-bottom:1px solid var(--line2);transition:border-color .15s}
+.rc-field:focus-within{border-color:var(--fg)}
+.rc-field svg{width:14px;height:14px;flex:none;color:var(--faint);transition:color .15s}
+.rc-field:focus-within svg{color:var(--mut)}
+#rc-in{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--fg);font:15px/1.4 var(--serif);padding:1px 0}
+#rc-in::placeholder{color:var(--faint);font-style:italic}
+.rc-x{flex:none;display:none;line-height:1}
+#rc.rc-has .rc-x{display:block}
+.rc-x:hover kbd{color:var(--fg)}
+.rc-meta{font:10.5px/1.5 var(--mono);color:var(--faint);margin-top:7px;min-height:16px}
+
+#rc-out.rc-new>*{animation:vin .22s var(--ease) both}
+.rc-pg{padding:10px 0 6px;border-top:1px solid var(--line)}
+#rc-out>.rc-pg:first-child{border-top:0;padding-top:6px}
+.rc-pg .shim:last-child{margin-bottom:4px}
+.rc-head{display:flex;flex-direction:column;gap:2px;cursor:pointer;padding:2px 8px;margin:0 -8px;border-radius:var(--r2)}
+.rc-t{font:600 14.5px/1.35 var(--serif);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-head:hover .rc-t{text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
+.rc-sub{display:flex;align-items:baseline;gap:10px;font:10.5px var(--mono);color:var(--faint)}
+.rc-where{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rc-fg{margin-left:auto;flex:none;font:10.5px var(--mono);color:var(--faint);opacity:0;transition:opacity .15s,color .15s}
+.rc-pg:hover .rc-fg,.rc-fg:focus-visible,.rc-fg.rc-arm{opacity:1}
+.rc-fg:hover,.rc-fg.rc-arm{color:var(--err)}
+.rc-sum{color:var(--mut);font:13px/1.5 var(--serif);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+.rc-hit{display:flex;align-items:baseline;gap:9px;padding:5px 8px;margin:1px -8px 0;border-radius:var(--r2);cursor:pointer;color:var(--mut);font:13px/1.5 var(--serif);transition:background .12s,color .12s}
+.rc-hit:hover,.rc-hit.rc-sel,.rc-head.rc-sel{background:var(--s2);color:var(--fg)}
+.rc-hit .tsp{flex:none}
+.rc-hit.rc-sel .tsp{background:var(--acc);color:var(--onacc)}
+.rc-sn{min-width:0;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+mark.rc-m{color:var(--fg);background:var(--hl);border-radius:3px;padding:0 2px}
+.rc-more,.rc-none{font:10.5px/1.5 var(--mono);color:var(--faint);padding:8px 0 2px}
+.rc-none{font:italic 13px/1.5 var(--serif);padding:14px 0 2px}
+.rc-lbl{margin:16px 0 4px}
+.rc-note{flex-direction:column;gap:1px}
+.rc-nn{font:600 13px/1.35 var(--serif);color:var(--fg);max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.rc-ask{display:flex;align-items:center;justify-content:space-between;gap:10px;width:calc(100% + 16px);margin:12px -8px 0;padding:8px;border-radius:var(--r2);text-align:left;color:var(--mut);font:italic 13.5px var(--serif);transition:background .12s,color .12s}
+.rc-ask:hover,.rc-ask.rc-sel{background:var(--s2);color:var(--fg)}
+.rc-ask kbd{font-style:normal;flex:none}
+.rc-ans{margin-top:16px;animation:vin .25s var(--ease) both}
+.rc-ans .lbl{margin-bottom:6px}
+.rc-ans .lbl .tsp{font-size:10.5px}
+.rc-body{font:14px/1.6 var(--serif);overflow-wrap:anywhere}
+.rc-body .li{display:block;margin:2px 0}
+.rc-body.rc-live:after{content:"";display:inline-block;width:6px;height:13px;margin-left:2px;vertical-align:-2px;background:var(--fg);animation:blink 1s steps(1) infinite}
+.rc-body.rc-err{color:var(--err);font:12.5px/1.5 var(--font)}
+.rc-c{font-size:10px;margin:0 1px;vertical-align:1px}
+.rc-srcs{margin-top:10px;border-top:1px solid var(--line)}
+.rc-src{display:flex;align-items:baseline;gap:9px;padding:5px 8px;margin:0 -8px;border-radius:var(--r2);cursor:pointer;color:var(--mut);font-size:12.5px}
+.rc-src:hover{background:var(--s2);color:var(--fg)}
+.rc-n{flex:none;width:14px;text-align:right;font:500 10.5px var(--mono);color:var(--faint)}
+.rc-st{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-family:var(--serif)}
+.rc-sk{flex:none;font:10.5px var(--mono);color:var(--faint)}
+.rc-src .tsp{flex:none;font-size:10.5px}

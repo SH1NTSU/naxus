@@ -1,0 +1,114 @@
+/* Flashcards: the Review tab. Card faces are reading text (serif); everything around them stays quiet. */
+#fc-deck{margin-top:calc(var(--pad) + 12px)}
+#fc-deck[hidden],#fc-deck .more[hidden]{display:none}
+#review [data-fk=term]{--k:var(--term)}#review [data-fk=fact]{--k:var(--claim)}#review [data-fk=vocab]{--k:var(--ok)}
+
+.fc-big{font:600 22px/1.25 var(--serif);text-wrap:balance}
+.fc-big mark{color:var(--take);background:none}
+.fc-sub{color:var(--mut);margin-top:4px;text-wrap:pretty}
+.fc-acts{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:14px}
+.fc-acts .btn[disabled]{opacity:.45;cursor:default}
+.fc-hint{font:11px var(--mono);color:var(--faint);margin-left:4px}
+.fc-lnk{flex:none;font-size:12px;color:var(--mut);border-bottom:1px solid var(--line2);white-space:nowrap}
+.fc-lnk:hover{color:var(--fg);border-color:var(--fg)}
+.fc-lnk.fc-warn{color:var(--err);border-color:var(--err)}
+.fc-mk{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:16px}
+.fc-empty{padding-top:6px}
+.fc-empty p{font:16px/1.55 var(--serif);margin:0;text-wrap:pretty}
+.fc-empty .fc-sub{margin-top:10px;font:italic 13px var(--serif);color:var(--faint)}
+.fc-err{font:14.5px/1.55 var(--serif);color:var(--fg);padding-left:12px;border-left:1px solid var(--err);overflow-wrap:anywhere}
+
+/* one card at a time */
+.fc-bar{display:flex;align-items:center;gap:10px}
+.fc-prog{flex:1;height:2px;background:var(--line);border-radius:1px;overflow:hidden}
+.fc-prog i{display:block;height:100%;background:var(--fg);transition:width .3s var(--ease)}
+.fc-card{display:flex;flex-direction:column;min-height:196px;margin-top:12px;padding:14px 0 16px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);outline:none;cursor:pointer}
+.fc-card.fc-shown{cursor:default}
+.fc-card.fc-in{animation:vin .26s var(--ease)}
+.fc-kind{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.fc-new{font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--faint)}
+.fc-front{font:500 20px/1.4 var(--serif);text-wrap:pretty;overflow-wrap:anywhere}
+.fc-back{font:15.5px/1.6 var(--serif);margin-top:14px;padding-left:12px;border-left:1px solid var(--line2);text-wrap:pretty;overflow-wrap:anywhere;white-space:pre-line}
+.fc-card .fc-back{animation:vin .24s var(--ease)}
+.fc-show{display:flex;align-items:center;gap:8px;align-self:flex-start;margin-top:auto;padding-top:20px;color:var(--mut);font-size:12.5px}
+.fc-card:hover .fc-show,.fc-show:hover{color:var(--fg)}
+.fc-grades{display:grid;grid-template-columns:repeat(4,1fr);margin-top:12px;border:1px solid var(--line2);border-radius:var(--r);overflow:hidden;animation:vin .22s var(--ease)}
+.fc-grades button{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:1px;min-width:0;padding:8px 10px 9px;border-left:1px solid var(--line);text-align:left;transition:background .12s}
+.fc-grades button:first-child{border-left:0}
+.fc-grades button:hover{background:var(--s2)}
+.fc-grades button:focus-visible{outline-offset:-2px}
+.fc-grades b{font-weight:600}
+.fc-grades span{font:11px var(--mono);color:var(--mut);white-space:nowrap}
+.fc-grades kbd{position:absolute;top:8px;right:8px}
+.fc-meta{display:flex;align-items:baseline;gap:14px;margin-top:12px}
+.fc-sp{flex:1}
+.fc-src{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;font:italic 12.5px var(--serif);color:var(--mut)}
+button.fc-src:hover{color:var(--fg)}
+
+/* a session ends on the week, not on confetti */
+.fc-done{padding-top:18px;animation:vin .3s var(--ease)}
+.fc-done .fc-big mark{animation:fc-mark .9s .15s var(--ease) both}
+@keyframes fc-mark{from{background-size:0 100%}to{background-size:100% 100%}}
+.fc-streak{display:flex;align-items:center;gap:14px;margin:18px 0 12px}
+.fc-week{display:flex;gap:7px}
+.fc-week span{display:flex;flex-direction:column;align-items:center;gap:5px;width:14px;font:10px var(--mono);color:var(--faint)}
+.fc-week i{width:9px;height:9px;border-radius:50%;border:1.5px solid var(--line2)}
+.fc-week .fc-on i{background:var(--fg);border-color:var(--fg)}
+.fc-week .fc-now{color:var(--fg)}
+.fc-week .fc-now.fc-on i{background:var(--acc);border-color:var(--bg);box-shadow:0 0 0 1.5px var(--acc)}
+
+/* proposed cards: all kept until one is clicked away */
+.fc-from{margin:-2px 0 8px}
+.fc-props.fc-in .fc-p{animation:vin .24s var(--ease) both}
+.fc-props.fc-in .fc-p:nth-child(n+3){animation-delay:.05s}.fc-props.fc-in .fc-p:nth-child(n+5){animation-delay:.1s}
+.fc-p{display:flex;gap:10px;padding:11px 0;border-top:1px solid var(--line);cursor:pointer;outline:none}
+.fc-p:focus-visible .fc-ck{outline:2px solid var(--fg);outline-offset:2px}
+.fc-p.fc-editing{display:block;cursor:default;padding-top:2px}
+.fc-ck{position:relative;flex:none;width:14px;height:14px;margin-top:3px;border-radius:4px;border:1.5px solid var(--fg);background:var(--fg)}
+.fc-ck:after{content:"";position:absolute;left:3.5px;top:.5px;width:3px;height:7px;border:solid var(--bg);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.fc-off .fc-ck{background:none;border-color:var(--line2)}
+.fc-off .fc-ck:after{display:none}
+.fc-pb{flex:1;min-width:0;transition:opacity .15s}
+.fc-off .fc-pb{opacity:.45}
+.fc-off .fc-q{text-decoration:line-through}
+.fc-q{font:500 14.5px/1.4 var(--serif);overflow-wrap:anywhere}
+.fc-a{color:var(--mut);margin-top:2px;overflow-wrap:anywhere}
+.fc-p:not(.fc-off):hover .fc-a{color:var(--fg)}
+.fc-pm{display:flex;align-items:baseline;gap:10px;margin-top:5px}
+.fc-stick{position:sticky;bottom:calc(-1*var(--pad));margin:0 0 calc(-1*var(--pad));padding:10px 0 var(--pad);background:var(--bg);border-top:1px solid var(--line)}
+.fc-skel{margin-top:16px}
+.fc-skel div{padding:12px 0 2px;border-top:1px solid var(--line)}
+
+.fc-edit{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.fc-edit label{display:flex;flex-direction:column;gap:4px;font:italic 12.5px var(--serif);color:var(--mut)}
+.fc-edit textarea{display:block;width:100%;min-height:44px;max-height:200px;resize:vertical;padding:7px 9px;background:var(--s1);border:1px solid var(--line2);border-radius:var(--r2);outline:none;color:var(--fg);font:14px/1.5 var(--serif)}
+.fc-edit textarea:focus{border-color:var(--mut);box-shadow:0 0 0 3px var(--hl)}
+.fc-edit .fc-acts{margin-top:2px}
+
+/* the deck */
+#fc-deck .lbl{flex-wrap:wrap}
+.fc-tools{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-bottom:4px}
+#fc-q{flex:1 1 130px;min-width:0;height:28px;padding:0 9px;background:var(--s1);border:1px solid var(--line2);border-radius:var(--r2);outline:none;color:var(--fg);font:13px var(--font);-webkit-appearance:none;appearance:none}
+#fc-q::placeholder{color:var(--faint)}
+#fc-q:focus{border-color:var(--mut);box-shadow:0 0 0 3px var(--hl)}
+.fc-pick{position:relative;flex:0 1 auto;min-width:0;max-width:150px}
+.fc-pick:after{content:"";position:absolute;right:2px;top:50%;width:5px;height:5px;margin-top:-5px;border:solid var(--faint);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);pointer-events:none}
+#fc-src{display:block;width:100%;height:24px;padding:0 16px 0 0;background:none;border:0;border-bottom:1px solid var(--line2);border-radius:0;color:var(--mut);font:12px var(--font);text-overflow:ellipsis;cursor:pointer;-webkit-appearance:none;appearance:none}
+#fc-src:hover{color:var(--fg)}
+.fc-row{border-top:1px solid var(--line)}
+.fc-row:first-child{border-top:0}
+.fc-rh{display:flex;align-items:baseline;gap:10px;width:100%;padding:8px 0;text-align:left}
+.fc-rf{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:14px/1.4 var(--serif)}
+.fc-rh:hover .fc-rf{color:var(--fg)}
+.fc-rh .ts{color:var(--faint)}
+.fc-rh .ts.fc-due{color:var(--take)}
+.fc-open .fc-rf{white-space:normal;font-weight:600;overflow-wrap:anywhere}
+.fc-rb{padding-bottom:12px;animation:vin .2s var(--ease)}
+.fc-rb .fc-back{margin-top:2px;font-size:14.5px}
+.fc-row>.fc-edit{margin:2px 0 14px}
+
+@media (max-width:400px){
+  .fc-grades kbd{display:none}
+  .fc-grades button{padding:8px 8px 9px}
+  .fc-front{font-size:18.5px}
+}

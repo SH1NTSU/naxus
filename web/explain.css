@@ -1,0 +1,30 @@
+/* Explain-on-select: a margin note docked above the selection bar. It never grows past 40% of the panel,
+   so the composer stays on screen; a long answer scrolls inside. */
+#ex-card{display:flex;flex-direction:column;max-height:40vh;min-height:0;padding:10px var(--pad) 9px;border-top:1px solid var(--line);background:var(--bg);outline:none;flex:none}
+#ex-card[hidden]{display:none}
+#ex-card.ex-in{animation:ex-in .24s var(--ease)}
+@keyframes ex-in{from{opacity:0;transform:translateY(10px)}}
+
+.ex-head{display:flex;align-items:flex-start;gap:10px;flex:none}
+.ex-mode{flex:none;line-height:20px;color:var(--mut)}
+.ex-q{flex:1;min-width:0;font:italic 13px/20px var(--serif);color:var(--mut);quotes:none;overflow-wrap:anywhere;
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ex-x{flex:none;width:24px;height:24px;margin:-2px -6px 0 0}
+
+.ex-body{flex:1;min-height:0;overflow:auto;margin-top:8px;scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.ex-ans{padding-left:12px;border-left:1px solid var(--line2);font:14.5px/1.6 var(--serif);color:var(--fg);text-wrap:pretty;overflow-wrap:anywhere}
+.ex-ans b{font-weight:700}
+.ex-ans code{font:12px var(--mono);background:var(--s2);border-radius:3px;padding:1px 4px}
+.ex-ans .li{display:block;padding-left:14px;text-indent:-14px;margin:2px 0}
+.ex-ans .think{min-height:23px}
+#ex-card[data-st=stream] .ex-ans:after{content:"";display:inline-block;width:7px;height:14px;background:var(--acc);vertical-align:-2px;margin-left:2px;animation:blink 1s steps(1) infinite}
+.ex-hint{font:italic 13px/1.55 var(--serif);color:var(--mut)}
+.ex-err{font:12.5px/1.5 var(--font);color:var(--err);margin-bottom:8px}
+
+.ex-acts{display:none;flex-wrap:wrap;align-items:center;gap:4px 14px;margin-top:10px;font-size:12px;color:var(--mut);flex:none}
+#ex-card[data-st=done] .ex-acts{display:flex;animation:vin .22s var(--ease)}
+.ex-acts button{border-bottom:1px solid var(--line2);line-height:1.5}
+.ex-acts button:hover{color:var(--fg);border-color:var(--fg)}
+.ex-note{font:10.5px/1.5 var(--mono);color:var(--faint);margin-top:6px;flex:none}
+.ex-note:empty{display:none}
+#ex-card:not([data-st=done]) .ex-note{display:none}

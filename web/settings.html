@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Naxus Settings</title>
+<link rel="stylesheet" href="naxus.css"><script src="theme.js"></script>
+<style>
+html,body{height:100%;overflow:hidden}
+body{display:flex;font-size:13px}
+/* the window's title bar is transparent, so the sidebar leaves room for the traffic lights */
+nav{width:176px;border-right:1px solid var(--line);padding:46px 10px 12px;display:flex;flex-direction:column;gap:2px;background:var(--s1);flex:none}
+nav .brand{padding:0 10px 18px;font:italic 600 24px/1 var(--serif);letter-spacing:-.01em}
+nav button{text-align:left;padding:6px 10px;border-radius:var(--r2);color:var(--mut);font-weight:500}
+nav button:hover{color:var(--fg)}
+nav button.on{background:var(--s3);color:var(--fg)}
+nav #rerun{margin-top:auto;font-size:12px;font-weight:400}
+main{flex:1;overflow:auto;padding:44px 34px 30px}
+section{display:none;max-width:470px}section.on{display:block}
+section.on>*{animation:vin .3s var(--ease) both}section.on>:nth-child(n+3){animation-delay:.04s}section.on>:nth-child(n+5){animation-delay:.08s}
+h2{font:600 24px/1.2 var(--serif);margin:0 0 4px;text-wrap:balance}
+.sub{color:var(--mut);margin:0 0 18px;line-height:1.55}
+.grp{font:italic 13px var(--serif);color:var(--mut);margin:22px 0 2px}
+.f{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:11px 0;border-top:1px solid var(--line)}
+.f.first,.sub+.f,.grp+.f{border-top:0}
+.f label{flex:1}.f small{display:block;color:var(--mut);font-size:12px;line-height:1.45;margin-top:1px}
+.f>span{display:flex;align-items:center;gap:8px}
+select,input[type=text],input[type=password],textarea{background:var(--s1);color:var(--fg);border:1px solid var(--line2);border-radius:var(--r2);padding:5px 9px;font:inherit;outline:none}
+select:focus,input[type=text]:focus,input[type=password]:focus,textarea:focus{border-color:var(--mut);box-shadow:0 0 0 3px var(--hl)}
+textarea{width:100%;height:160px;resize:vertical;font:12px/1.6 var(--mono);margin-top:10px}
+/* switches */
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:34px;height:20px;border-radius:10px;background:var(--s3);border:1px solid var(--line2);position:relative;cursor:pointer;transition:background .18s;flex:none;margin:0}
+input[type=checkbox]:after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--mut);transition:transform .18s var(--ease),background .18s}
+input[type=checkbox]:checked{background:var(--acc);border-color:var(--acc)}
+input[type=checkbox]:checked:after{transform:translateX(14px);background:var(--onacc)}
+input[type=range]{accent-color:var(--fg);width:130px}
+input[type=color]{width:30px;height:24px;padding:0;border:1px solid var(--line2);border-radius:var(--r2);background:none}
+/* theme tiles: a small piece of the panel in each theme */
+.themes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0 10px}
+.th{font-size:11px;text-align:center;cursor:pointer;color:var(--mut)}
+.th i{display:flex;flex-direction:column;justify-content:center;gap:5px;height:50px;padding:0 9px;border-radius:var(--r2);margin-bottom:6px;border:1px solid var(--line2);transition:transform .15s var(--ease)}
+.th i b{height:3px;width:70%;border-radius:2px;opacity:.85}
+.th i u{height:8px;width:8px;border-radius:50%}
+.th i s{height:3px;width:40%;border-radius:2px;opacity:.4}
+.th:hover i{transform:translateY(-2px)}
+.th.on{color:var(--fg);font-weight:600}
+.th.on i{outline:2px solid var(--fg);outline-offset:2px;animation:tick .3s var(--spring)}
+@keyframes tickb{from{transform:scale(.85)}}.th.on i{animation-name:tickb}
+.fine{color:var(--mut);font:italic 13px/1.5 var(--serif);margin-top:16px}
+/* wizard */
+#wiz{position:fixed;inset:0;background:var(--bg);z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px}
+#wiz.on{display:flex}
+.step{display:none;width:420px;max-width:100%}.step.on{display:block;animation:vinx .3s var(--ease)}
+.step.on>*{animation:vin .34s var(--ease) both}.step.on>:nth-child(2){animation-delay:.04s}.step.on>:nth-child(n+3){animation-delay:.09s}
+#wiz.on{animation:fadein .25s}@keyframes fadein{from{opacity:0}}
+@keyframes tick{from{transform:scale(.3)}}
+.step .n{font:500 10.5px var(--mono);color:var(--faint);letter-spacing:.06em;margin-bottom:10px}
+.step h1{font:600 32px/1.12 var(--serif);letter-spacing:-.01em;margin:0 0 10px;text-wrap:balance}
+.step h1 em{font-style:italic}
+.step p{color:var(--mut);margin:0 0 18px;line-height:1.6;font-size:13.5px}
+.chk{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.chk .d{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line2);flex:none;display:grid;place-items:center}
+.chk.ok .d{background:var(--ok);border-color:var(--ok);animation:tick .34s var(--spring)}
+.chk.ok .d:after{content:"";width:7px;height:4px;border-left:1.5px solid var(--bg);border-bottom:1.5px solid var(--bg);transform:rotate(-45deg) translate(1px,-1px)}
+.chk span{flex:1}.chk small{display:block;color:var(--mut);font-size:12px}
+.chk.ok .btn{visibility:hidden}
+.dots{display:flex;gap:5px;margin-top:26px}.dots i{width:18px;height:3px;border-radius:2px;background:var(--line2);transition:background .2s}.dots i.on{background:var(--fg)}
+.row2{display:flex;gap:8px;margin-top:20px}
+.row2 .btn{padding:7px 16px;font-size:13px}
+</style></head><body>
+<nav><div class="brand"><span>Naxus</span></div>
+<button data-s="general" class="on">General</button><button data-s="ai">AI</button><button data-s="notes">Notes</button><button data-s="learn">Learning</button><button data-s="privacy">Privacy</button><button data-s="look">Appearance</button><button id="rerun">Setup guide…</button></nav>
+<main>
+<section id="general" class="on"><h2>General</h2><p class="sub">How Naxus opens and where it shows up.</p>
+ <div class="f"><label>Hotkey<small>Opens and closes the panel</small></label><select id="hotkey"><option value="N">⌥ N</option><option value="J">⌥ J</option><option value="K">⌥ K</option><option value="Space">⌥ Space</option></select></div>
+ <div class="f"><label>Launch at login</label><input type="checkbox" id="launchAtLogin"></div>
+ <div class="f"><label>Corner pill<small>The small N in the browser's corner</small></label><input type="checkbox" id="pill"></div>
+ <div class="grp">Browsers Naxus works with</div>
+ <div class="f"><label>Chrome</label><input type="checkbox" data-b="chrome"></div>
+ <div class="f"><label>Brave</label><input type="checkbox" data-b="brave"></div>
+ <div class="f"><label>Safari</label><input type="checkbox" data-b="safari"></div>
+</section>
+<section id="ai"><h2>AI</h2><p class="sub">How answers are written.</p>
+ <div class="f"><label>Provider<small id="provNote">Naxus has no server. Your questions go straight from this Mac to the provider you pick.</small></label><select id="provider" style="max-width:230px"></select></div>
+ <div class="f" id="fBase"><label>Server URL<small>The OpenAI-compatible address, ending in /v1</small></label><input type="text" id="aiBase" style="width:230px" placeholder="https://…/v1"></div>
+ <div class="f" id="fKey"><label>API key<small id="keyNote">Stored in your macOS Keychain, never in a file.</small></label><input type="password" id="aiKey" style="width:160px" autocomplete="off"><button class="btn ghost" id="keySave">Save</button></div>
+ <div class="f"><label>Model<small id="modelNote">Empty = the provider's default</small></label><input type="text" id="aiModel" list="modelList" style="width:230px"><datalist id="modelList"></datalist></div>
+ <div class="f"><label>Fast model<small>Optional: a cheaper, quicker model for the Fast setting</small></label><input type="text" id="aiModelFast" list="modelList" style="width:230px"></div>
+ <div class="f"><label>Use<small>Smart = Model, Fast = Fast model</small></label><select id="model"><option value="fast">Fast</option><option value="smart">Smart</option></select></div>
+ <div class="f"><label>Connection<small id="testNote">Sends one tiny question to check the key and model.</small></label><button class="btn ghost" id="aiTest">Test</button></div>
+ <div class="f"><label>Answer length</label><select id="length"><option value="short">Short</option><option value="medium">Medium</option><option value="long">Detailed</option></select></div>
+ <div class="f"><label>Answer language<small>Empty = same as the question</small></label><input type="text" id="language" placeholder="e.g. Polish"></div>
+</section>
+<section id="notes"><h2>Notes</h2><p class="sub">What you learn is saved as Markdown in your own vault.</p>
+ <div class="f"><label>Vault folder<small>Saved answers become Markdown notes here</small></label><input type="text" id="vault" style="width:230px"></div>
+ <div class="f"><label>Auto-save to vault<small>One note per page: summary, chapters, moments, every question and answer</small></label><input type="checkbox" id="vaultSave"></div>
+ <div class="f"><label>Log what I watch<small>A daily note lists videos and pages you spent time on (never blocked sites or private windows)</small></label><input type="checkbox" id="watchLog"></div>
+ <div class="f"><label>History</label><button class="btn ghost" id="clrHist">Clear history</button></div>
+</section>
+<section id="learn"><h2>Learning</h2><p class="sub">Tools that turn what you watch and read into things you keep.</p>
+ <div class="f"><label>Search library<small>Keeps the text of pages and transcripts on this Mac so you can search them later. Never blocked sites or private windows.</small></label><input type="checkbox" id="library"></div>
+ <div class="f"><label>Saved pages<small>Removes the stored text. Your notes and flashcards stay.</small></label><button class="btn ghost" id="clrLib">Clear library</button></div>
+ <div class="f"><label>Look claims up on Wikipedia<small>Verify cites real sources. Only a short search query is sent, never the page.</small></label><input type="checkbox" id="verifyWeb"></div>
+ <div class="f"><label>Daily review<small>New flashcards introduced per day</small></label><select id="dailyCards"><option value="3">3 cards</option><option value="5">5 cards</option><option value="10">10 cards</option><option value="20">20 cards</option></select></div>
+ <div class="f"><label>Language mode<small>Follows captions line by line on videos that are not in your language (set yours under AI)</small></label><select id="langMode"><option value="auto">Automatic</option><option value="on">Always on</option><option value="off">Off</option></select></div>
+</section>
+<section id="privacy"><h2>Privacy</h2><p class="sub">Naxus never reads private windows or the sites listed here.</p>
+ <div class="f first" style="display:block"><label>Blocked sites<small>One per line. Subdomains are included.</small></label><textarea id="blocked" spellcheck="false"></textarea>
+ <div class="row2" style="margin-top:10px"><button class="btn ghost" id="blkReset">Restore presets</button></div></div>
+ <p class="fine">Nothing leaves your Mac except the question and the page text you ask about.</p>
+</section>
+<section id="look"><h2>Appearance</h2><p class="sub">Pick a theme, then adjust it if you like.</p>
+ <div class="themes" id="themes"></div>
+ <div class="f"><label>Highlighter colour<small>Marks the current chapter, tabs and key terms</small></label><span><input type="color" id="accent" value="#ededed"> <button class="btn ghost" id="accReset">Reset</button></span></div>
+ <div class="f"><label>Corner radius</label><span><input type="range" id="radius" min="0" max="18"> <button class="btn ghost" id="radReset">Theme</button></span></div>
+ <div class="f"><label>Density</label><select id="density"><option value="compact">Compact</option><option value="comfortable">Comfortable</option><option value="spacious">Spacious</option></select></div>
+ <div class="f"><label>Font<small>Any installed font, empty = theme</small></label><input type="text" id="font" placeholder="System"></div>
+</section>
+</main>
+
+<div id="wiz">
+ <div class="step on" data-i="0"><div class="n">1 OF 4</div><h1>Keep what you <em>watch and read</em>.</h1><p>Naxus sits on top of the browser you already use and turns what you watch or read into understanding you keep. Three quick permissions, then you're in.</p><div class="row2"><button class="btn" data-go="1">Get started</button></div></div>
+ <div class="step" data-i="1"><div class="n">2 OF 4</div><h1>Three permissions</h1><p>Each one is checked live. Use "Show me" to open the exact setting.</p>
+  <div class="chk" id="p-ax"><i class="d"></i><span>Accessibility<small>So the panel can follow your browser window</small></span><button class="btn ghost" data-show="ax">Show me</button></div>
+  <div class="chk" id="p-auto"><i class="d"></i><span>Automation<small>macOS asks once to let Naxus talk to your browser</small></span><button class="btn ghost" data-show="auto">Show me</button></div>
+  <div class="chk" id="p-js"><i class="d"></i><span>Browser JavaScript<small id="jsHint">Chrome/Brave: View → Developer → Allow JavaScript from Apple Events</small></span><button class="btn ghost" data-show="js">Show me</button></div>
+  <p style="font-size:12px;margin-top:12px" id="permHint">Open a page in Chrome, Brave or Safari and keep it in front: the last two checks read your browser's front tab.</p>
+  <div class="row2"><button class="btn ghost" data-go="0">Back</button><button class="btn" data-go="2">Continue</button></div></div>
+ <div class="step" data-i="2"><div class="n">3 OF 4</div><h1>Make it yours</h1><p>You can change both later in Settings.</p>
+  <div class="themes" id="wthemes"></div>
+  <div class="f"><label>Hotkey</label><select id="whotkey"><option value="N">⌥ N</option><option value="J">⌥ J</option><option value="K">⌥ K</option><option value="Space">⌥ Space</option></select></div>
+  <div class="row2"><button class="btn ghost" data-go="1">Back</button><button class="btn" data-go="3">Continue</button></div></div>
+ <div class="step" data-i="3"><div class="n">4 OF 4</div><h1>Try it</h1><p>Open any article or YouTube video in your browser and press <kbd id="tryKey">⌥N</kbd>. Select some text and use Explain, Translate or Save; press <kbd>⌘K</kbd> in the panel for every command.</p>
+  <div class="row2"><button class="btn ghost" data-go="2">Back</button><button class="btn" id="done">Done</button></div></div>
+ <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
+</div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const post=m=>window.webkit?.messageHandlers?.naxus?.postMessage(m);
+let P={};
+function save(patch){Object.assign(P,patch);applyTheme(P);post({type:'prefs',patch})}
+function fill(){
+  for(const k of ['hotkey','model','length','density'])$('#'+k).value=P[k];
+  for(const k of ['launchAtLogin','pill','vaultSave','watchLog','library','verifyWeb'])$('#'+k).checked=!!P[k];
+  $('#dailyCards').value=String(P.dailyCards||5);$('#langMode').value=P.langMode||'auto';
+  for(const k of ['language','vault','font','aiBase','aiModel','aiModelFast'])$('#'+k).value=P[k]||'';
+  fillAI();
+  $$('[data-b]').forEach(c=>c.checked=(P.browsers||{})[c.dataset.b]!==false);
+  $('#blocked').value=(P.blocked||[]).join('\n');
+  $('#radius').value=P.radius>=0?P.radius:(THEMES[P.theme]||THEMES['Cursor Dark']).radius;
+  $('#accent').value=P.accent||(THEMES[P.theme]||THEMES['Cursor Dark']).acc;
+  $('#whotkey').value=P.hotkey;$('#tryKey').textContent='⌥'+(P.hotkey==='Space'?'Space':P.hotkey);
+  for(const id of ['themes','wthemes'])$('#'+id).innerHTML=Object.keys(THEMES).map(n=>{const t=THEMES[n];return `<div class="th${n===P.theme?' on':''}" data-t="${n}"><i style="background:${t.bg};border-color:${t.line2}"><b style="background:${t.fg}"></b><u style="background:${t.acc}"></u><s style="background:${t.fg}"></s></i>${t.label||n}</div>`}).join('');
+  $$('.th').forEach(e=>e.onclick=()=>{save({theme:e.dataset.t,accent:'',radius:-1});fill()});
+}
+for(const k of ['hotkey','model','length','density'])$('#'+k).onchange=e=>{save({[k]:e.target.value});fill()};
+for(const k of ['launchAtLogin','pill','vaultSave','watchLog','library','verifyWeb'])$('#'+k).onchange=e=>save({[k]:e.target.checked});
+$('#dailyCards').onchange=e=>save({dailyCards:+e.target.value});$('#langMode').onchange=e=>save({langMode:e.target.value});
+$('#clrLib').onclick=()=>{post({type:'clearlibrary'});$('#clrLib').textContent='Cleared'};
+for(const k of ['language','vault','font','aiBase','aiModel','aiModelFast'])$('#'+k).onchange=e=>{save({[k]:e.target.value.trim()});if(k==='aiBase')post({type:'aimodels'})};
+/* AI provider: presets come from Swift (AI.presets); the key itself never comes back to this page */
+let AIS={presets:[],hasKey:false,cli:true};
+function fillAI(){
+  const sel=$('#provider');if(!AIS.presets.length)return;
+  if(!sel.options.length)for(const p of AIS.presets){const o=document.createElement('option');o.value=p.id;o.textContent=p.name;sel.append(o)}
+  sel.value=P.provider||'claude-cli';
+  const p=AIS.presets.find(x=>x.id===sel.value)||AIS.presets[0];
+  $('#fBase').style.display=p.kind==='openai'?'flex':'none';
+  $('#aiBase').placeholder=p.url||'https://…/v1';
+  $('#fKey').style.display=p.key?'flex':'none';
+  $('#aiKey').placeholder=AIS.hasKey?'•••••••• saved':'Paste your key';
+  $('#provNote').textContent=p.id==='claude-cli'&&!AIS.cli?'The claude command was not found on this Mac. Pick another provider.':(p.note||'Naxus has no server. Your questions go straight from this Mac to the provider you pick.');
+  const kn=$('#keyNote');kn.textContent='Stored in your macOS Keychain, never in a file. ';
+  if(p.keys){const a=document.createElement('a');a.href='#';a.textContent='Get a key';a.style.color='var(--fg)';a.onclick=e=>{e.preventDefault();post({type:'openurl',url:p.keys})};kn.append(a)}
+  $('#aiModel').placeholder=p.smart||(p.kind==='cli'?'sonnet':'Pick or type a model');
+  $('#aiModelFast').placeholder=p.quick||(p.kind==='cli'?'haiku':'');
+  $('#modelNote').textContent=p.smart||p.kind==='cli'?"Empty = the provider's default":'Required. Click the field to see what the provider offers.';
+}
+$('#provider').onchange=e=>{$('#modelList').innerHTML='';$('#testNote').textContent='Sends one tiny question to check the key and model.';save({provider:e.target.value,aiBase:'',aiModel:'',aiModelFast:''});fill();post({type:'aimodels'})};
+$('#keySave').onclick=()=>{post({type:'aikey',key:$('#aiKey').value});$('#aiKey').value=''};
+$('#aiTest').onclick=()=>{$('#testNote').textContent='Testing…';post({type:'aitest'})};
+$$('[data-b]').forEach(c=>c.onchange=()=>{const b=Object.assign({},P.browsers);b[c.dataset.b]=c.checked;save({browsers:b})});
+$('#blocked').onchange=e=>save({blocked:e.target.value.split('\n').map(x=>x.trim().toLowerCase()).filter(Boolean)});
+$('#blkReset').onclick=()=>post({type:'resetblocked'});
+$('#clrHist').onclick=()=>{post({type:'clearhistory'});$('#clrHist').textContent='Cleared'};
+$('#accent').oninput=e=>save({accent:e.target.value});$('#accReset').onclick=()=>{save({accent:''});fill()};
+$('#radius').oninput=e=>save({radius:+e.target.value});$('#radReset').onclick=()=>{save({radius:-1});fill()};
+$('#whotkey').onchange=e=>{save({hotkey:e.target.value});fill()};
+$$('nav button[data-s]').forEach(b=>b.onclick=()=>{$$('nav button').forEach(x=>x.classList.toggle('on',x===b));$$('section').forEach(s=>s.classList.toggle('on',s.id===b.dataset.s))});
+/* wizard */
+let stepI=0;
+function go(i){$('#wiz').style.setProperty('--dx',(i>=stepI?24:-24)+'px');stepI=i;$$('.step').forEach(s=>s.classList.toggle('on',+s.dataset.i===i));$$('.dots i').forEach((d,n)=>d.classList.toggle('on',n===i))}
+$$('[data-go]').forEach(b=>b.onclick=()=>go(+b.dataset.go));
+$$('[data-show]').forEach(b=>b.onclick=()=>post({type:'show',what:b.dataset.show}));
+$('#done').onclick=()=>{$('#wiz').classList.remove('on');save({onboarded:true});post({type:'wizdone'})};
+$('#rerun').onclick=()=>{go(0);$('#wiz').classList.add('on')};
+window.nxs={
+  ai(o){AIS=o;fillAI();post({type:'aimodels'})},
+  models(o){const l=$('#modelList');l.innerHTML='';for(const id of o.ids||[]){const x=document.createElement('option');x.value=id;l.append(x)}},
+  tested(o){$('#testNote').textContent=o.ok?'Works. Naxus got an answer from the model.':'Failed: '+o.msg},
+  init(p,wiz){P=p;applyTheme(P);fill();$('#wiz').classList.toggle('on',!!wiz)},
+  prefs(p){P=p;applyTheme(P);fill()},
+  perms(o){for(const [k,id] of [['ax','p-ax'],['auto','p-auto'],['js','p-js']])$('#'+id).classList.toggle('ok',!!o[k]);
+    $('#permHint').style.display=o.ax&&o.auto&&o.js?'none':'block';
+    if(o.jsHint)$('#jsHint').textContent=o.jsHint}
+};
+</script></body></html>

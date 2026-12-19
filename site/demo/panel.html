@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Naxus</title>
+<link rel="stylesheet" href="naxus.css">
+<link rel="stylesheet" href="explain.css"><link rel="stylesheet" href="verify.css"><link rel="stylesheet" href="cards.css"><link rel="stylesheet" href="recall.css"><link rel="stylesheet" href="lang.css">
+<script src="theme.js"></script>
+<style>
+/* The native window is the panel: the page is transparent and macOS draws the shadow. */
+html,body{background:transparent!important;overflow:hidden}
+</style>
+</head>
+<body>
+<div id="nx">
+  <header>
+    <div class="crumb" id="crumb"><span class="fav"></span><span class="host" id="host"></span><span class="title" id="title">Reading tab…</span></div>
+    <div class="acts">
+      <button class="ib" title="Settings  ⌘," id="gear"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+      <button class="ib" title="Close  esc" id="close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+  </header>
+  <div id="tabs"><button data-v="over" class="on">Now<i id="mcount"></i></button><button data-v="chat">Ask</button><button data-v="hist">Notes</button><span class="keys" id="tabKeys">⌘1–3</span><i id="tabbar"></i></div>
+  <div id="grip"></div>
+
+  <div class="view on" id="over">
+    <div id="notice"></div>
+    <div class="lbl">Summary <span class="ts" id="sumAt"></span></div>
+    <div class="box"><p id="summary"></p></div>
+    <div id="slot-now"></div>
+    <div class="lbl" id="secLbl">Chapters</div>
+    <div class="box" id="secs"></div>
+    <div class="lbl">Moments</div>
+    <div id="filt"><button data-f="all" class="on">All</button><button data-f="term">Terms</button><button data-f="check">Claims</button><button data-f="take">Takeaways</button></div>
+    <div id="feed"></div>
+    <details id="sees"><summary class="lbl">Naxus sees <span id="idx"></span></summary><div class="box" id="sources"></div></details>
+  </div>
+  <div class="view" id="hist"><div id="slot-notes"></div><div class="lbl">This page</div><div class="box" id="noteBox"><div class="empty">Notes for this page appear here once Naxus has read it.</div></div><div class="lbl">Recent pages <button id="clrHist" class="tsp">clear</button></div><div id="histList"></div></div>
+  <div class="view" id="chat">
+    <div id="log"></div>
+    <div class="sugs" id="sugs"></div>
+  </div>
+
+  <div id="slot-dock"></div>
+  <div id="selbar"><q id="selq"></q><button data-a="explain">Explain</button><button data-a="translate">Translate</button><button data-a="save">Save</button></div>
+  <div id="comp">
+    <div id="ctx"></div>
+    <textarea id="in" placeholder="Ask about anything on this page…"></textarea>
+    <div class="bot"><button class="sel" id="kopen" title="Commands  ⌘K">⌘K</button><button class="sel" id="modelLbl">Smart</button><span class="sp"></span><kbd>⏎</kbd><button id="send"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
+  </div>
+  <footer id="foot"><span class="ok"></span><span id="notePath"></span><span class="ck">✓</span></footer>
+</div>
+<div id="kbar"><div id="kbox"><input id="kin" placeholder="Type a command…" autocomplete="off" spellcheck="false"><div id="klist"></div></div></div>
+<div id="toast"><span class="ok"></span><span id="toastTxt">Saved to Obsidian</span></div>
+
+<script>
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const fmt=t=>{t=Math.max(0,Math.floor(t||0));const h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=String(t%60).padStart(2,'0');return h?h+':'+String(m).padStart(2,'0')+':'+s:m+':'+s};
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+const post=m=>window.webkit?.messageHandlers?.naxus?.postMessage(m);
+const IC={
+ text:'<path d="M4 6h16M4 12h16M4 18h10"/>',frame:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-4 4 3 3-2 6 4"/>',
+ ocr:'<path d="M4 7V4h3M20 7V4h-3M4 17v3h3M20 17v3h-3M8 9h8M8 13h8M8 17h5"/>',audio:'<path d="M3 12h2M7 8v8M11 5v14M15 9v6M19 11v2"/>',
+ page:'<path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5"/>',web:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+ sel:'<path d="M5 4h14M5 20h14M9 4v16"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'};
+const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">${IC[k]}</svg>`;
+const KIND={term:'term',take:'takeaway',check:'claim'};
+
+/* ---------- state, filled by the Swift side ---------- */
+let streamRaf=0,P=null,S={tx:'none',lines:0,ov:'idle'},O=null,T=0,filter='all',streamEl=null,streamTxt='',lastQ='';
+
+/* ---------- NX: the small API the learning tools (explain.js, verify.js, cards.js, recall.js, lang.js) are built on ---------- */
+const NXL={};
+window.NX={$,$$,esc,fmt,post,
+  get page(){return P},get overview(){return O},get time(){return T},get prefs(){return PREF},get status(){return S},
+  on(ev,fn){(NXL[ev]=NXL[ev]||[]).push(fn)},
+  emit(ev,...a){for(const f of NXL[ev]||[]){try{f(...a)}catch(e){console.error('NX',ev,e)}}},
+  send(type,o){post(Object.assign({},o||{},{type}))},
+  slot(n){return $('#slot-'+n)},
+  /* a new tab; returns its (empty) view element. `before` is the id of the tab it goes in front of. */
+  addTab(id,label,before='hist'){const b=document.createElement('button');b.dataset.v=id;b.textContent=label;b.onclick=()=>tab(id);
+    b.append(document.createElement('i'));
+    const v=document.createElement('div');v.className='view';v.id=id;
+    $('#tabs button[data-v="'+before+'"]').before(b);$('#'+before).before(v);ORDER.splice(ORDER.indexOf(before),0,id);
+    $('#tabKeys').textContent='⌘1–'+ORDER.length;CMDS.splice(CMDS.findIndex(c=>c[0]==='Show Notes'),0,['Show '+label,'',()=>tab(id),id]);
+    CMDS.forEach(c=>{const i=ORDER.indexOf(c[3]);if(i>=0)c[1]='⌘'+(i+1)});
+    setTimeout(moveBar,0);return v},
+  tabBadge(id,text){const i=$('#tabs button[data-v="'+id+'"] i');if(i)i.textContent=text||'';moveBar()},
+  /* add a ⌘K command, or replace the built-in one with the same label */
+  cmd(label,fn,key=''){const c=CMDS.find(x=>x[0]===label);if(c){c[2]=fn;if(key)c[1]=key}else CMDS.unshift([label,key,fn])},
+  /* a feature may take over the selection bar: selHandler(action, text) returns true when it handled it */
+  selHandler:null,
+  addCard(c){post(Object.assign({},c,{type:'cards.add'}))},
+};
+['md','bindTs','svg','toast','ask','tab','kOpen','kClose','scrollChat'].forEach(k=>Object.defineProperty(NX,k,{get:()=>({md,bindTs,svg,toast,ask,tab,kOpen,kClose,scrollChat})[k]}));
+
+/* ---------- rendering ---------- */
+function linkify(s){return s.replace(/\[((?:\d+:)?\d+:\d\d)\]/g,'<span class="tsp" data-t="$1">$1</span>')}
+function md(s){return linkify(esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').replace(/`([^`]+)`/g,'<code>$1</code>')
+  .split('\n').map(l=>/^\s*[-•*] /.test(l)?'<span class="li">• '+l.replace(/^\s*[-•*] /,'')+'</span>':l).join('<br>').replace(/<\/span><br>/g,'</span>'))}
+function bindTs(el){el.querySelectorAll('.tsp').forEach(x=>x.onclick=e=>{e.stopPropagation();const p=x.dataset.t.split(':').map(Number);let s=0;for(const n of p)s=s*60+n;post({type:'seek',t:s})})}
+function favColor(h){if(/youtube/.test(h))return'#f00';let n=0;for(const c of h)n=(n*31+c.charCodeAt(0))%360;return`hsl(${n},55%,55%)`}
+
+function renderSources(){if(!P)return;const v=P.kind==='video';
+  const ovSt=S.ov==='load'?'load':S.ov==='ok'?'ready':S.ov==='err'?'none':'load';
+  const rows=v?[
+    ['text','Transcript',S.tx==='load'?'reading captions…':S.tx==='ok'?S.lines+' lines · captions':'no captions',S.tx==='load'?'load':S.tx==='ok'?'ready':'none'],
+    ['clock','Video',fmt(T)+' / '+fmt(P.dur),'ready'],
+    ['page','Page','title, description','ready'],
+    ['web','Overview',S.ov==='ok'?'summary, chapters, moments':S.ov==='err'?'failed':'thinking…',ovSt],
+    ['frame','Keyframes','next version','off'],['ocr','On-screen text','next version','off'],['audio','Audio','next version','off']]:[
+    ['page','Page text',P.words.toLocaleString()+' words · '+Math.max(1,Math.round(P.words/230))+' min','ready'],
+    ['text','Outline',P.heads+' headings','ready'],
+    ['sel','Selection',P.sel?'attached':'select text to attach','ready'],
+    ['web','Overview',S.ov==='ok'?'summary, outline, moments':S.ov==='err'?'failed':'thinking…',ovSt],
+    ['frame','Figures','next version','off']];
+  $('#sources').innerHTML=rows.filter(r=>r[3]!=='off').map(([ic,nm,st,c])=>`<div class="src ${c}">${svg(ic)}<span class="nm">${nm}</span><span class="st">${esc(st)}</span><span class="pb"><i></i></span><span class="ok"></span></div>`).join('');
+  const busy=S.tx==='load'||S.ov==='load';$('#idx').textContent=busy?'indexing…':S.ov==='ok'?'indexed':''}
+
+let ovSig='';
+function renderOverview(force){if(!P)return;const v=P.kind==='video';
+  $('#secLbl').textContent=v?'Chapters':'Outline';$('#sumAt').textContent=v?'whole video':'whole page';
+  if(!O){$('#summary').innerHTML=S.ov==='err'?'Couldn’t summarise this page. <span class="tsp" id="retryOv">retry</span>':'<span class="shim"></span><span class="shim"></span><span class="shim" style="width:70%"></span>';
+    $('#secs').innerHTML='<div class="shim"></div><div class="shim" style="width:60%"></div><div class="shim" style="width:75%"></div>';
+    const r=$('#retryOv');if(r)r.onclick=()=>post({type:'retry'});return}
+  $('#summary').innerHTML=md(O.summary||'');bindTs($('#summary'));
+  const secs=O.sections||[];
+  if(!v){$('#secs').innerHTML=secs.map((s,i)=>`<div class="row flat"><span class="ts">¶${i+1}</span><span class="pb"></span><span class="nd"></span><span class="n">${esc(s.label)}</span></div>`).join('');return}
+  let ci=0;secs.forEach((s,i)=>{if((s.t??0)<=T)ci=i});
+  const sig=ci+'|'+Math.floor(T/4)+'|'+secs.length+'|'+(O.moments||[]).length;if(!force&&sig===ovSig)return;ovSig=sig;const end=i=>(secs[i+1]?.t)??P.dur;
+  const ms=O.moments||[];
+  $('#secs').innerHTML=secs.map((s,i)=>{const n=ms.filter(m=>m.t!=null&&m.t>=(s.t??0)&&m.t<end(i)).length;
+    const pct=i<ci?100:i>ci?0:Math.min(100,(T-(s.t??0))/Math.max(1,end(i)-(s.t??0))*100);
+    return `<div class="row ${i<ci?'done':''} ${i===ci?'cur':''}" data-t="${s.t??0}"><span class="ts">${fmt(s.t)}</span><span class="pb"><i style="height:${pct}%"></i></span><span class="nd"></span><span class="n">${esc(s.label)}</span>${n?`<span class="c">${n} ${n>1?'notes':'note'}</span>`:''}</div>`}).join('');
+  $$('#secs .row').forEach(e=>e.onclick=()=>post({type:'seek',t:+e.dataset.t}))}
+
+let shownMoments=new Set();
+function renderMoments(){if(!O){$('#feed').innerHTML='<div class="empty">Terms, claims and takeaways collect here.</div>';$('#mcount').textContent='';return}
+  const v=P.kind==='video',all=(O.moments||[]).slice().sort((a,b)=>(b.t??-1)-(a.t??-1));
+  const vis=all.filter(m=>!v||m.t==null||m.t<=T+1),ahead=all.length-vis.length;
+  const key=vis.map(m=>m.name).join('|')+filter;if($('#feed').dataset.key===key)return;$('#feed').dataset.key=key;
+  const shown=vis.filter(m=>filter==='all'||m.k===filter);
+  $('#feed').innerHTML=shown.map((m,i)=>{const fresh=!shownMoments.has(m.name)&&shownMoments.size;
+    return `<div class="ent${fresh?' fresh':''}" data-k="${esc(m.k)}" data-i="${i}" style="--i:${Math.min(i,8)}"><div class="h"><span class="nm"><mark>${esc(m.name)}</mark></span><span class="tag">${KIND[m.k]||m.k}</span>${m.t!=null?`<span class="ts">${fmt(m.t)}</span>`:''}</div><div class="one">${esc(m.short)}</div><div class="body"><div><div class="in">${md(m.long||'')}</div></div></div></div>`}).join('')
+    +(ahead?`<div class="more">${ahead} more as the video plays</div>`:'')||'<div class="empty">Nothing yet.</div>';
+  vis.forEach(m=>shownMoments.add(m.name));
+  $$('#feed .ent').forEach(e=>{e.onclick=()=>e.classList.toggle('open');bindTs(e)});$('#mcount').textContent=vis.length||'';moveBar();
+  NX.emit('moments',$('#feed'),shown)}
+
+function renderCtx(){renderSel();if(!P)return;const v=P.kind==='video',c=[];
+  if(P.sel)c.push(['sel','“'+(P.sel.length>40?P.sel.slice(0,38)+'…':P.sel)+'”']);
+  if(v){c.push(['clock','Video '+fmt(T)]);if(S.tx==='ok')c.push(['text','Transcript '+fmt(T-30)+'–'+fmt(T)]);c.push(['page','This video'])}
+  else c.push(['page','This page']);
+  $('#ctx').innerHTML=c.map(([ic,l])=>`<span class="pill">${svg(ic)}<span>${esc(l)}</span></span>`).join('')+'<span class="pill add">@ add</span>'}
+
+function renderSugs(){if(!P||$('#log').children.length){$('#sugs').innerHTML='';return}
+  const s=P.kind==='video'?['Explain simpler','Quiz me on this part','What did they mean at '+fmt(T)+'?','What have I learned so far?']
+    :['Explain simpler','Quiz me on this part','What are the key takeaways?','How does this connect to my notes?'];
+  if(P.sel)s.unshift('Explain the selection');
+  $('#sugs').innerHTML=s.map((x,i)=>`<button style="--i:${i}">${esc(x)}</button>`).join('');$$('#sugs button').forEach(b=>b.onclick=()=>ask(CHIP[b.textContent]||b.textContent))}
+const CHIP={'Explain simpler':'Explain the main idea of this page simply, as if to a first-year student, with one everyday example.',
+ 'Quiz me on this part':'Quiz me: write 3 short questions on what I have watched or read so far (only up to where I am now). Number them. After each, put the answer on its own line starting "Answer:".'};
+
+function renderSel(){const b=$('#selbar');if(!P||!P.sel){b.classList.remove('on');return}b.classList.add('on');$('#selq').textContent='“'+(P.sel.length>60?P.sel.slice(0,58)+'…':P.sel)+'”'}
+$$('#selbar button').forEach(b=>b.onclick=()=>selAct(b.dataset.a));
+function selAct(a){if(!P||!P.sel)return toast('Select some text first');
+  if(NX.selHandler&&NX.selHandler(a,P.sel))return;
+  if(a==='save')return post({type:'savesel',text:P.sel});
+  ask(a==='explain'?'Explain the selected text in simple terms, with the context from this page.':'Translate the selected text'+(PREF.language?' into '+PREF.language:' into English')+' and explain any key words or phrases.')}
+function toast(t){$('#toastTxt').textContent=t;const e=$('#toast');e.classList.add('show');setTimeout(()=>e.classList.remove('show'),1800)}
+
+/* ---------- history ---------- */
+function ago(t){const s=Date.now()/1000-t;return s<90?'just now':s<5400?Math.round(s/60)+' min ago':s<86400?Math.round(s/3600)+' h ago':Math.round(s/86400)+' d ago'}
+function renderHist(items){const l=$('#histList');
+  l.innerHTML=items.length?items.map((h,i)=>`<div class="hist" style="--i:${Math.min(i,8)}" data-u="${esc(h.url)}"><b>${esc(h.title)}</b><small>${esc(h.host)} · ${h.video?'video':'page'} · ${ago(h.at)} · <span class="tsp" data-k="${esc(h.key)}">open note</span></small>${h.summary?`<div class="sm">${esc(h.summary)}</div>`:''}</div>`).join(''):'<div class="empty">Pages you use Naxus on show up here.</div>';
+  l.querySelectorAll('.hist').forEach(e=>e.onclick=()=>post({type:'openurl',url:e.dataset.u}));l.querySelectorAll('.hist .tsp').forEach(e=>e.onclick=ev=>{ev.stopPropagation();post({type:'opennote',key:e.dataset.k})})}
+$('#clrHist').onclick=()=>{post({type:'clearhistory'});renderHist([])};
+
+/* ---------- ⌘K command bar ---------- */
+const CMDS=[
+ ['Summarize this page','',()=>ask(P&&P.kind==='video'?'Summarize this video':'Summarize this page')],
+ ['Explain selection','',()=>selAct('explain')],
+ ['Translate selection','',()=>selAct('translate')],
+ ['Quiz me','',()=>ask(CHIP['Quiz me on this part'])],
+ ['Make flashcards','',()=>ask('Make 5 flashcards from the key ideas of this page, one per line as "question :: answer", to review later.')],
+ ['Verify the main claims','',()=>ask('List the main factual claims here and for each say whether it is true, disputed or unclear, and why.')],
+ ['Save last answer','⌘S',saveLast],
+ ['Save selection','',()=>selAct('save')],
+ ['New chat','',newChat],
+ ['Re-read page','',()=>post({type:'retry'})],
+ ['Show Now','⌘1',()=>tab('over'),'over'],['Show Ask','⌘2',()=>tab('chat'),'chat'],['Show Notes','⌘3',()=>tab('hist'),'hist'],
+ ['Open note in Obsidian','',()=>post({type:'opencurnote'})],
+ ['Settings…','⌘,',()=>post({type:'settings'})],
+ ['Block this site','',()=>post({type:'block'})],
+];
+let kSel=0,kList=CMDS;
+function kOpen(){$('#kbar').classList.remove('out');$('#kbar').classList.add('on');$('#kin').value='';kFilter();setTimeout(()=>$('#kin').focus(),0)}
+function kClose(){const k=$('#kbar');if(!k.classList.contains('on')||k.classList.contains('out'))return;k.classList.add('out');setTimeout(()=>k.classList.remove('on','out'),130);$('#in').focus()}
+function kFilter(){const q=$('#kin').value.toLowerCase();kList=CMDS.filter(c=>c[0].toLowerCase().includes(q));kSel=0;kDraw()}
+function kDraw(){$('#klist').innerHTML=kList.map((c,i)=>`<div class="ki${i===kSel?' on':''}" data-i="${i}"><span>${esc(c[0])}</span>${c[1]?`<kbd>${c[1]}</kbd>`:''}</div>`).join('')||'<div class="empty" style="padding:14px">No command</div>';
+  $$('#klist .ki').forEach(e=>e.onclick=()=>kRun(+e.dataset.i))}
+function kRun(i){const c=kList[i];if(!c)return;kClose();c[2]()}
+$('#kin').oninput=kFilter;
+$('#kin').onkeydown=e=>{if(e.key==='ArrowDown'){e.preventDefault();kSel=Math.min(kList.length-1,kSel+1);kDraw()}
+  else if(e.key==='ArrowUp'){e.preventDefault();kSel=Math.max(0,kSel-1);kDraw()}
+  else if(e.key==='Enter'){e.preventDefault();kRun(kSel)}else if(e.key==='Escape'){e.preventDefault();e.stopPropagation();kClose()}};
+$('#kbar').onmousedown=e=>{if(e.target.id==='kbar')kClose()};
+$('#kopen').onclick=kOpen;
+function saveLast(){const m=[...$$('#log .msg.ai')].pop();const b=m&&m.querySelector('.sv');if(b)b.click();else toast('No answer to save yet')}
+let PREF={};
+(()=>{const g=$('#grip');let x0=0,w0=0;
+ g.onpointerdown=e=>{g.setPointerCapture(e.pointerId);g.classList.add('drag');x0=e.screenX;w0=innerWidth;e.preventDefault()};
+ g.onpointermove=e=>{if(!g.classList.contains('drag'))return;post({type:'resize',w:w0+(x0-e.screenX),done:false})};
+ g.onpointerup=e=>{g.classList.remove('drag');post({type:'resize',w:w0+(x0-e.screenX),done:true})}})();
+
+function moveBar(){const b=$('#tabs button.on'),bar=$('#tabbar');if(b){bar.style.left=b.offsetLeft+'px';bar.style.width=b.offsetWidth+'px'}}
+addEventListener('load',moveBar);addEventListener('resize',moveBar);
+const ORDER=['over','chat','hist'];
+function tab(v){NX.emit('tab',v);const was=$('.view.on'),nv=$('#'+v);if(was&&nv&&was!==nv)nv.style.setProperty('--dx',(ORDER.indexOf(v)>ORDER.indexOf(was.id)?10:-10)+'px');$$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.v===v));moveBar();$$('.view').forEach(x=>x.classList.toggle('on',x.id===v));if(v==='hist')post({type:'history'});if(v==='chat')setTimeout(()=>$('#in').focus(),0)}
+$$('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.v));
+$$('#filt button').forEach(b=>b.onclick=()=>{filter=b.dataset.f;$$('#filt button').forEach(x=>x.classList.toggle('on',x===b));$('#feed').dataset.key='';renderMoments()});
+
+/* ---------- chat ---------- */
+function addMe(q){$('#log').insertAdjacentHTML('beforeend',`<div class="msg me"><div>${esc(q)}</div></div>`)}
+function addAi(text,sources,q){const m=document.createElement('div');m.className='msg ai';
+  m.innerHTML=`<div class="who">Naxus</div><div class="body">${md(text)}</div>`;$('#log').append(m);
+  if(sources)finishAi(m,text,sources,q);return m}
+function finishAi(m,text,sources,q){
+  m.querySelector('.body').classList.remove('stream');m.querySelector('.body').innerHTML=md(text);
+  if(sources.length)m.insertAdjacentHTML('beforeend',`<div class="srcs">${sources.map(s=>`<span>${esc(s)}</span>`).join('')}</div>`);
+  m.insertAdjacentHTML('beforeend','<div class="save"><button class="sv">Save to notes</button><button class="cp">Copy</button></div>');
+  m.querySelector('.sv').onclick=e=>{post({type:'save',q,a:text});e.target.textContent='Saved'};
+  m.querySelector('.cp').onclick=e=>{post({type:'copy',text});e.target.textContent='Copied'};bindTs(m)}
+function ask(q){q=(q||$('#in').value).trim();if(!q)return;$('#in').value='';grow();tab('chat');const sb=$('#send');sb.classList.remove('go');void sb.offsetWidth;sb.classList.add('go');post({type:'ask',q})}
+$('#send').onclick=()=>ask();
+const grow=()=>{const t=$('#in');t.style.height='38px';t.style.height=Math.min(120,t.scrollHeight)+'px'};$('#in').oninput=grow;
+$('#in').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();ask()}};
+function newChat(){$('#log').innerHTML='';post({type:'newchat'});renderSugs();tab('chat');$('#in').focus()}
+$('#gear').onclick=()=>post({type:'settings'});
+$('#close').onclick=()=>post({type:'close'});
+addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();post({type:'close'})}
+  if(e.metaKey&&e.key==='k'){e.preventDefault();$('#kbar').classList.contains('on')?kClose():kOpen()}
+  if(e.metaKey&&e.key==='s'){e.preventDefault();saveLast()}
+  if(e.metaKey&&e.key===','){e.preventDefault();post({type:'settings'})}
+  if(e.metaKey&&/^[1-9]$/.test(e.key)&&ORDER[+e.key-1]){e.preventDefault();tab(ORDER[+e.key-1])}});
+const scrollChat=()=>{$('#chat').scrollTop=1e6};
+
+/* ---------- API called from Swift ---------- */
+function clearAll(){NX.emit('clear');P=null;O=null;ovSig='';$('#over').classList.add('idle');$('#feed').dataset.key='';
+  for(const id of ['summary','secs','feed','sources','log','sugs','ctx','idx','mcount','notePath','host'])$('#'+id).innerHTML='';
+  $('#noteBox').innerHTML='<div class="empty">Nothing saved for this page.</div>';renderSel()}
+function renderNote(n){const b=$('#noteBox');if(!n||!n.exists){b.innerHTML='<div class="empty">Nothing saved for this page yet.</div>';return}
+  b.innerHTML=`<div class="nt"><b>${esc(n.name)}</b><small>${n.parts.map(esc).join(' · ')||'empty'}${n.terms?` · ${n.terms} terms to review`:''}${n.qa?` · ${n.qa} Q&amp;A`:''}</small>
+    <button class="btn" id="openNote">Open in Obsidian</button></div>`;$('#openNote').onclick=()=>post({type:'opencurnote'})}
+window.naxus={
+  vaultSaved(name){$('#notePath').textContent='Saved to vault · '+name;const f=$('#foot');f.classList.add('flash');clearTimeout(f._t);f._t=setTimeout(()=>f.classList.remove('flash'),2200)},
+  setPrefs(p){PREF=p;applyTheme(p);$('#modelLbl').textContent=p.model==='fast'?'Fast':'Smart';NX.emit('prefs',p)},
+  learn(m){NX.emit('msg:'+m.name,m.data)},
+  setHistory(h){renderHist(h)},
+  setNote(n){renderNote(n)},
+  blocked(host){clearAll();$('#notice').innerHTML=`<div class="blocked"><b>${esc(host)} is on your blocked list.</b><br>Naxus didn't read this page.<br><button class="btn" id="unblk">Unblock this site</button></div>`;
+    $('#host').textContent=host;$('#title').textContent='Blocked';$('#unblk').onclick=()=>post({type:'unblock',host});tab('over')},
+  private(){clearAll();$('#notice').innerHTML='<div class="blocked"><b>Private window.</b><br>Naxus ignores Incognito and Private windows.</div>';$('#host').textContent='';$('#title').textContent='Private window';tab('over')},
+  open(o){document.documentElement.classList.toggle('nopen',o);if(o)setTimeout(()=>$('#in').focus(),60);NX.emit('open',o)},
+  reset(p){ovSig='';$('#over').classList.remove('idle');P=p;O=null;T=p.t||0;S={tx:p.kind==='video'?'load':'none',lines:0,ov:'load'};shownMoments=new Set();$('#feed').dataset.key='';
+    $('#notice').innerHTML='';$('#crumb .fav').style.background=favColor(p.host);$('#host').textContent=p.host.replace(/^www\./,'');$('#title').textContent=p.title;
+    $('#notePath').textContent=(PREF.vaultSave===false?'Notes → ':'Saving to vault · ')+p.note;$('#log').innerHTML='';
+    renderSources();renderOverview();renderMoments();renderCtx();renderSugs();NX.emit('reset',p)},
+  setStatus(s){S=s;renderSources();renderOverview();renderCtx();NX.emit('status',s)},
+  origin(x,y){const r=document.documentElement.style;r.setProperty('--ox',x+'%');r.setProperty('--oy',y+'%')},
+  setOverview(o){const ov=$('#over');ov.classList.add('arrive');setTimeout(()=>ov.classList.remove('arrive'),700);ovSig='';O=o;S.ov='ok';shownMoments=new Set((o.moments||[]).filter(m=>P.kind!=='video'||m.t==null||m.t<=T+1).map(m=>m.name));
+    renderSources();renderOverview();renderMoments();NX.emit('overview',o)},
+  setTime(t){T=t;if(!P)return;renderOverview();renderMoments();renderCtx();NX.emit('time',t);
+    if(P.kind==='video'){const r=$$('.src')[1];if(r)r.querySelector('.st').textContent=fmt(T)+' / '+fmt(P.dur)}},
+  setSel(s){if(!P)return;P.sel=s;renderCtx();renderSugs();if(P.kind!=='video')renderSources();NX.emit('sel',s)},
+  restoreChat(h){$('#log').innerHTML='';h.forEach(x=>{addMe(x.q);addAi(x.a,[],x.q)});renderSugs()},
+  chatStart(q){lastQ=q;addMe(q);renderSugs();streamTxt='';
+    streamEl=addAi('',null,q);streamEl.querySelector('.body').classList.add('stream');
+    streamEl.querySelector('.body').innerHTML='<div class="think"><i></i>Reading '+esc([...$$('#ctx .pill:not(.add) span')].slice(0,2).map(x=>x.textContent).join(' + '))+'…</div>';scrollChat()},
+  chatDelta(d){if(!streamEl)return;streamTxt+=d;if(streamRaf)return;
+    streamRaf=requestAnimationFrame(()=>{streamRaf=0;if(!streamEl)return;streamEl.querySelector('.body').innerHTML=md(streamTxt.replace(/\n?SOURCES:[\s\S]*$/,''));scrollChat()})},
+  chatDone(r){if(streamEl)finishAi(streamEl,r.text,r.sources,lastQ);streamEl=null;scrollChat()},
+  chatError(m){if(streamEl)streamEl.remove();streamEl=null;$('#log').insertAdjacentHTML('beforeend',`<div class="msg err">${esc(m)}</div>`);tab('chat');scrollChat()},
+  saved(path){$('#toastTxt').textContent='Saved to '+path;const t=$('#toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)},
+  needsJS(b){const safari=/Safari/.test(b);tab('over');
+    $('#notice').innerHTML=`<div class="note"><b>One setting so Naxus can read ${esc(b)}.</b><br>${safari
+      ?'Safari → Settings → Advanced → tick <b>Show features for web developers</b>, then <b>Develop → Allow JavaScript from Apple Events</b>.'
+      :'In '+esc(b)+': <b>View → Developer → Allow JavaScript from Apple Events</b>.'}<br><button class="btn" id="retryJS">I turned it on</button></div>`;
+    $('#retryJS').onclick=()=>post({type:'retry'})},
+  error(m){$('#notice').innerHTML=`<div class="note">${esc(m)}<br><button class="btn" id="retryE">Try again</button></div>`;$('#retryE').onclick=()=>post({type:'retry'})}
+};
+</script>
+<script src="explain.js"></script><script src="verify.js"></script><script src="cards.js"></script><script src="recall.js"></script><script src="lang.js"></script>
+</body>
+</html>

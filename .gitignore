@@ -1,0 +1,12 @@
+.build/
+build/
+.swiftpm/
+*.xcodeproj
+xcuserdata/
+DerivedData/
+.DS_Store
+# Private working notes, not part of the public project
+PLAN.md
+PRODUCT.md
+WALKTHROUGH.md
+.backup-*/

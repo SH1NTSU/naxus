@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Naxus</title>
+<meta name="claude:search" content="The landing page for Naxus, a free open-source Mac app that puts an AI study panel beside the browser you already use. It explains what the app does, lets you try a live sample of the panel, lists the AI providers you can connect, and gives install steps. Dark or light page with serif headings and a yellow highlighter accent. A product homepage or marketing site.">
+<meta name="description" content="Naxus is a free, open-source Mac app that sits beside Chrome, Brave or Safari. It summarizes what you watch and read, checks claims, answers questions and saves what you learn as your own notes. Bring your own AI.">
+<meta property="og:title" content="Naxus: keep what you watch and read">
+<meta property="og:description" content="A free, open-source AI study panel for the browser you already use. Bring your own AI.">
+<meta property="og:type" content="website">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+/* Layout: one reading column of 1080px. Serif for anything you read, sans for controls, mono for times and code.
+   The yellow highlighter is the only accent; blue and red pens mark "understand" and "check". */
+:root{
+  --bg:#f5f5f2;--panel:#ffffff;--rule:#dcdcd6;--rule2:#c6c6bf;--ink:#1a1c20;--soft:#5f636b;--faint:#8d9199;
+  --mark:#f2c230;--onmark:#1a1c20;--hl:rgba(242,194,48,.55);--pen:#2f6fe0;--pencil:#d2452a;--keep:#8a6a00;
+  --stage:#e9e9e4;--code:#101216;--codefg:#ebe8e1;
+  --serif:ui-serif,"New York","Iowan Old Style","Charter","Palatino Linotype",Georgia,serif;
+  --sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",system-ui,"Helvetica Neue",sans-serif;
+  --mono:ui-monospace,"SF Mono","Cascadia Mono",Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.2,.9,.25,1);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#101216;--panel:#15181d;--rule:#252a32;--rule2:#363c47;--ink:#ebe8e1;--soft:#9c9fa7;--faint:#6c717b;
+  --mark:#f4cb4d;--onmark:#18140a;--hl:rgba(244,203,77,.28);--pen:#86b6ff;--pencil:#ff8f7a;--keep:#f4cb4d;
+  --stage:#07080a;--code:#07080a;--codefg:#ebe8e1;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#101216;--panel:#15181d;--rule:#252a32;--rule2:#363c47;--ink:#ebe8e1;--soft:#9c9fa7;--faint:#6c717b;
+  --mark:#f4cb4d;--onmark:#18140a;--hl:rgba(244,203,77,.28);--pen:#86b6ff;--pencil:#ff8f7a;--keep:#f4cb4d;
+  --stage:#07080a;--code:#07080a;--codefg:#ebe8e1;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+a:focus-visible,button:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}
+::selection{background:var(--hl)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+h1,h2,h3{font-family:var(--serif);font-weight:600;text-wrap:balance;margin:0}
+h1{font-size:clamp(40px,5.6vw,64px);line-height:1.04;letter-spacing:-.015em}
+h1 em{font-style:italic}
+h2{font-size:clamp(28px,3.6vw,38px);line-height:1.12;letter-spacing:-.01em}
+p{margin:0}
+.lede{font:clamp(18px,2vw,21px)/1.5 var(--serif);color:var(--soft);max-width:34em}
+.side{font:italic 15px/1.4 var(--serif);color:var(--soft)}
+
+nav{display:flex;align-items:center;gap:26px;padding:22px 0}
+nav .logo{font:italic 700 26px/1 var(--serif);text-decoration:none;margin-right:auto}
+nav a{font-size:14px;color:var(--soft);text-decoration:none}
+nav a:hover{color:var(--ink)}
+nav .links{display:flex;gap:26px}
+.btn{display:inline-flex;align-items:center;gap:8px;font:600 15px var(--sans);text-decoration:none;padding:11px 18px;border-radius:9px;background:var(--mark);color:var(--onmark);border:0;cursor:pointer;transition:transform .15s var(--ease)}
+.btn:hover{transform:translateY(-2px)}
+.btn.ghost{background:none;border:1px solid var(--rule2);color:var(--ink);font-weight:500}
+.btn.small{padding:7px 13px;font-size:13.5px}
+.btn svg{width:17px;height:17px}
+
+/* the top band is always dark: a stream of scattered marks settles into lines of a note */
+.band{position:relative;overflow:hidden;background:#0a0b0e;color:#ebe8e1;padding-bottom:150px;
+  --ink:#ebe8e1;--soft:#a3a6ae;--faint:#6c717b;--rule2:#363c47;--mark:#f4cb4d;--onmark:#18140a}
+.band .wrap{position:relative;z-index:1}
+#flow{position:absolute;inset:0;width:100%;height:100%;display:block}
+.band:after{content:"";position:absolute;inset:auto 0 0 0;height:160px;background:linear-gradient(transparent,#0a0b0e 85%);pointer-events:none}
+.hero{padding:72px 0 40px;max-width:560px}
+.hero h1 em{color:var(--mark)}
+.hero .fine{font:12.5px var(--mono);color:var(--faint);margin-top:18px}
+.stagewrap{margin-top:-130px!important;position:relative;z-index:2}
+.stage{box-shadow:0 40px 100px rgba(0,0,0,.35)}
+.hero .lede{margin-top:20px}
+.cta{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:28px}
+
+/* the live sample: a browser window with the real panel docked in it */
+.stagewrap{margin-top:18px}
+.stage{position:relative;height:690px;border-radius:14px;border:1px solid var(--rule2);background:#17181b;overflow:hidden}
+.chrome{height:38px;display:flex;align-items:center;gap:7px;padding:0 14px;background:#202226;border-bottom:1px solid #000}
+.chrome i{width:10px;height:10px;border-radius:50%;background:#3a3d44}
+.chrome .url{margin-left:12px;flex:1;max-width:440px;height:22px;border-radius:11px;background:#17181b;font:11px var(--mono);color:#7d828c;display:flex;align-items:center;padding:0 12px;white-space:nowrap;overflow:hidden}
+.tube{padding:20px 486px 0 22px}
+.video{aspect-ratio:16/9;border-radius:9px;background:radial-gradient(120% 90% at 30% 20%,#2a3145,#0b0d12);position:relative;overflow:hidden}
+.video .slide{position:absolute;left:9%;top:15%;right:24%;font:600 clamp(15px,1.9vw,22px)/1.2 var(--serif);color:#e8e4da}
+.video .slide small{display:block;font:11px var(--mono);color:#8d93a0;margin-bottom:8px}
+.video svg{position:absolute;left:9%;bottom:15%;width:82%;height:38%}
+.video .prog{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ffffff22}
+.video .prog b{display:block;height:100%;background:#e53935;width:0}
+.tube h3{font:600 16px/1.3 var(--sans);margin:13px 0 3px;color:#e6e6e6}
+.tube .meta{font-size:12.5px;color:#7d828c}
+.stage iframe{position:absolute;top:50px;right:12px;bottom:12px;width:460px;height:calc(100% - 62px);border:0;border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.55);background:transparent}
+.sample{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 20px;margin-top:10px}
+
+section{padding:84px 0 0}
+.head{display:grid;grid-template-columns:1fr;align-content:start;gap:12px;margin-bottom:34px;max-width:40em}
+.head p{color:var(--soft);font-size:17px}
+
+/* features: one row each, grouped by what they are for */
+.group{font:italic 17px var(--serif);color:var(--soft);padding:26px 0 8px;display:flex;align-items:center;gap:10px}
+.group:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--k)}
+.feat{display:grid;grid-template-columns:minmax(200px,300px) 1fr;gap:6px 40px;padding:16px 0;border-top:1px solid var(--rule)}
+.feat h3{font-size:22px;line-height:1.25}
+.feat p{color:var(--soft);max-width:36em}
+.k-see{--k:var(--pen)}.k-check{--k:var(--pencil)}.k-keep{--k:var(--mark)}
+
+/* providers */
+.prov{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 40px;border-bottom:1px solid var(--rule)}
+.prov div{padding:14px 0;border-top:1px solid var(--rule)}
+.prov b{display:block;font:600 18px/1.3 var(--serif)}
+.prov span{font-size:14px;color:var(--soft)}
+.local b:after{content:"local";font:500 10px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--keep);margin-left:8px;vertical-align:2px}
+
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:40px 64px}
+.plain{list-style:none;margin:0;padding:0}
+.plain li{padding:13px 0;border-top:1px solid var(--rule);color:var(--soft)}
+.plain li b{color:var(--ink);font-weight:600}
+.steps{counter-reset:s}
+.steps li{counter-increment:s;display:grid;grid-template-columns:30px 1fr;gap:4px}
+.steps li:before{content:counter(s);font:500 13px/1.9 var(--mono);color:var(--faint)}
+pre{position:relative;margin:0;background:var(--code);color:var(--codefg);border:1px solid var(--rule2);border-radius:12px;padding:20px 22px;font:14px/1.75 var(--mono);overflow-x:auto}
+pre .c{color:#7d828c}
+.copy{position:absolute;top:10px;right:10px;font:500 12px var(--sans);color:#b9bcc3;background:#1b1f25;border:1px solid #363c47;border-radius:7px;padding:5px 10px;cursor:pointer}
+.copy:hover{color:#fff}
+.req{font:13px var(--mono);color:var(--faint);margin-top:12px}
+
+footer{margin-top:96px;border-top:1px solid var(--rule);padding:26px 0 44px;display:flex;flex-wrap:wrap;gap:10px 26px;align-items:baseline;color:var(--soft);font-size:14px}
+footer .logo{font:italic 700 20px var(--serif);color:var(--ink);margin-right:auto}
+
+.rise{animation:rise .7s var(--ease) both}
+.rise:nth-child(2){animation-delay:.06s}.rise:nth-child(3){animation-delay:.12s}
+@keyframes rise{from{opacity:0;transform:translateY(14px)}}
+@media (max-width:900px){
+  .tube{display:none}
+  .stage{height:660px;background:var(--stage);border:0}
+  .chrome{display:none}
+  .stage iframe{position:static;display:block;width:100%;max-width:460px;height:100%;margin:0 auto;box-shadow:none}
+  nav .links{display:none}
+  .band{padding-bottom:430px}
+  .hero{padding-top:40px}
+  .feat{grid-template-columns:1fr}
+  section{padding-top:64px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<div class="band">
+  <canvas id="flow" aria-hidden="true"></canvas>
+  <div class="wrap">
+  <nav>
+    <a class="logo" href="#top" id="top">Naxus</a>
+    <div class="links"><a href="#features">What it does</a><a href="#ai">Your AI</a><a href="#privacy">Privacy</a><a href="#install">Install</a></div>
+    <a class="btn ghost small" href="https://github.com/SH1NTSU/naxus">GitHub</a>
+  </nav>
+
+  <header class="hero">
+    <h1 class="rise">Keep what you <em>watch and read</em>.</h1>
+    <p class="lede rise">Naxus is a study panel that sits beside the browser you already use. Press <b>⌥N</b> on any article or YouTube video and it explains, checks and saves what matters, as notes that stay on your Mac.</p>
+    <div class="cta rise">
+      <a class="btn" href="https://github.com/SH1NTSU/naxus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></svg>Get Naxus on GitHub</a>
+      <a class="btn ghost" href="#install">How to install</a>
+    </div>
+    <p class="fine rise">Free · open source · macOS 14+</p>
+  </header>
+  </div>
+</div>
+<div class="wrap">
+  <div class="stagewrap">
+    <div class="stage">
+      <div class="chrome"><i></i><i></i><i></i><div class="url">youtube.com/watch · The forgetting curve, explained</div></div>
+      <div class="tube">
+        <div class="video">
+          <div class="slide"><small>PART 3</small>Each review flattens the curve</div>
+          <svg viewBox="0 0 400 120" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M0 110h400" stroke="#ffffff22"/><path d="M0 8c40 70 90 92 150 98" stroke="#8d93a0"/><path d="M100 8c50 50 110 70 190 76" stroke="#c9c4b6"/><path d="M210 8c60 30 120 42 190 46" stroke="#f4cb4d"/></svg>
+          <div class="prog"><b id="prog"></b></div>
+        </div>
+        <h3>The forgetting curve, explained</h3>
+        <div class="meta">Sample lecture · 18:42</div>
+      </div>
+      <iframe id="panel" src="demo/panel.html" title="A live sample of the Naxus panel" loading="lazy"></iframe>
+    </div>
+    <div class="sample"><span class="side">This is the real panel. Click a chapter, open a moment, or ask it something.</span><span class="side">Sample video and answers.</span></div>
+  </div>
+
+  <section id="features">
+    <div class="head"><h2>Hours of watching, turned into something you still know next month</h2>
+      <p>Naxus knows the page in front of you and the exact second of the video, so you never have to describe what you are looking at.</p></div>
+
+    <div class="group k-see">Understand it while it plays</div>
+    <div class="feat k-see"><h3><span>Overview</span></h3><p>A short summary and an outline of the page, or chapters with timestamps for a video.</p></div>
+    <div class="feat k-see"><h3><span>Moments</span></h3><p>Hard terms, claims worth checking and takeaways appear as the video reaches them, so you don't need to know what to ask.</p></div>
+    <div class="feat k-see"><h3><span>Ask</span></h3><p>Answers about the page, your selection, or "what did they just say?" at the current second. Click a timestamp to jump there.</p></div>
+    <div class="feat k-see"><h3><span>Explain on select</span></h3><p>Select text in the page and get a short explanation or translation in place, without typing.</p></div>
+    <div class="feat k-see"><h3><span>Language mode</span></h3><p>On videos in another language, follow the captions line by line, get words, grammar and pronunciation explained, and save vocabulary.</p></div>
+
+    <div class="group k-check">Check it</div>
+    <div class="feat k-check"><h3><span>Verify</span></h3><p>Each claim gets a verdict (supported, disputed, false or unclear) with the reason, and Wikipedia sources when they cover it.</p></div>
+
+    <div class="group k-keep">Keep it</div>
+    <div class="feat k-keep"><h3><span>Notes</span></h3><p>One Markdown note per page with the summary, chapters, terms and every question and answer, in a folder you choose. Works well as an Obsidian vault.</p></div>
+    <div class="feat k-keep"><h3><span>Flashcards</span></h3><p>Make cards from a page or video and review a few each day with spaced repetition.</p></div>
+    <div class="feat k-keep"><h3><span>Search everything</span></h3><p>Find where you saw something across every page and video you used Naxus on, down to the timestamp. Works offline.</p></div>
+  </section>
+
+  <section id="ai">
+    <div class="head"><h2>Bring your own AI</h2>
+      <p>Naxus has no server and no account. Pick a provider in Settings and requests go straight from your Mac to it.</p></div>
+    <div class="prov">
+      <div><b>Claude Code</b><span>Your Claude subscription, no API key</span></div>
+      <div><b>Anthropic API</b><span>API key</span></div>
+      <div><b>OpenAI</b><span>API key</span></div>
+      <div><b>Google Gemini</b><span>API key</span></div>
+      <div><b>OpenRouter</b><span>One key, many models</span></div>
+      <div><b>Groq, Mistral</b><span>API key</span></div>
+      <div class="local"><b>Ollama</b><span>Runs on your Mac, nothing leaves it</span></div>
+      <div class="local"><b>LM Studio</b><span>Runs on your Mac, nothing leaves it</span></div>
+      <div><b>Custom</b><span>Any OpenAI-compatible URL</span></div>
+    </div>
+  </section>
+
+  <section id="privacy">
+    <div class="two">
+      <div class="head" style="margin:0"><h2>What leaves your Mac</h2>
+        <p>Only what you ask about, sent to the provider you chose. With a local model, nothing leaves at all.</p></div>
+      <ul class="plain">
+        <li><b>Sent to your provider:</b> the page text or transcript, your selection and your question.</li>
+        <li><b>Stays in local files:</b> notes, history, flashcards, vocabulary, the search library and settings.</li>
+        <li><b>API keys</b> are stored in the macOS Keychain, never in a file.</li>
+        <li><b>Never read:</b> private windows, and the sites on your blocked list. Mail, banks and password managers are blocked by default.</li>
+        <li><b>Verify</b> sends a short search query to Wikipedia. You can turn that off in Settings.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section id="install">
+    <div class="two">
+      <div>
+        <div class="head"><h2>Install</h2><p>Naxus is early. It works day to day, and you build it from source for now.</p></div>
+        <pre id="cmd"><button class="copy" id="copy" type="button">Copy</button><code>git clone https://github.com/SH1NTSU/naxus.git
+cd naxus
+./scripts/build-app.sh
+open build/Naxus.app</code></pre>
+        <p class="req">Needs macOS 14 or later and the Swift toolchain (xcode-select --install).</p>
+      </div>
+      <div>
+        <p class="side" style="margin:6px 0 10px">On first launch a short guide asks for three things</p>
+        <ol class="plain steps">
+          <li><span><b>Accessibility</b>, so the panel can follow your browser window.</span></li>
+          <li><span><b>Automation</b>, so Naxus can read the front tab.</span></li>
+          <li><span><b>JavaScript from Apple Events</b> in Chrome, Brave or Safari.</span></li>
+        </ol>
+        <p style="margin-top:16px;color:var(--soft)">Then open any article or YouTube video and press <b style="color:var(--ink)">⌥N</b>.</p>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <span class="logo">Naxus</span>
+    <span>MIT licensed</span>
+    <a href="https://github.com/SH1NTSU/naxus">Source on GitHub</a>
+    <a href="https://github.com/SH1NTSU/naxus/issues">Report a problem</a>
+  </footer>
+</div>
+
+<script>
+/* The live sample: drives demo/panel.html (the app's real panel) with made-up data. */
+const DUR=1122;let T=372;
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches};
+const prefs=()=>({theme:dark()?'Cursor Dark':'Light',accent:'',radius:-1,density:'comfortable',font:'',model:'smart',vaultSave:true});
+const page={kind:'video',host:'www.youtube.com',title:'The forgetting curve, explained',t:T,dur:DUR,words:0,heads:0,sel:'',note:'The forgetting curve, explained.md'};
+const overview={
+  summary:'Memory fades fast and then levels off: without review, about half of new material is gone within a day. The lecture shows why each well-timed review **flattens the curve**, and how to schedule reviews so that an hour of watching turns into something you still know next month.',
+  sections:[{t:0,label:'Why we forget'},{t:138,label:'Ebbinghaus and the 1885 experiment'},{t:324,label:'Each review flattens the curve'},{t:612,label:'Spacing beats cramming'},{t:845,label:'Building a review schedule'},{t:1010,label:'What to do tonight'}],
+  moments:[
+    {k:'term',t:150,name:'Forgetting curve',short:'Recall drops steeply at first, then slowly.',long:'Ebbinghaus plotted how many nonsense syllables he could recall over time. Most of the loss happens in the first day. See [2:30].'},
+    {k:'check',t:201,name:'“You lose 50% within a day”',short:'Roughly true for meaningless material, less for things you understand.',long:'The figure comes from nonsense syllables. Meaningful, connected material fades more slowly, so treat 50% as a worst case.'},
+    {k:'term',t:340,name:'Spacing effect',short:'Reviews spread over time beat the same reviews done at once.',long:'Each review restarts the curve from a higher, flatter point. See [5:40].'},
+    {k:'take',t:365,name:'Review just before you would forget',short:'The best moment to review is when recall is getting hard, not when it is easy.',long:'Effortful recall is what strengthens the memory. Reviewing too early feels good and does little.'},
+    {k:'term',t:392,name:'Desirable difficulty',short:'Learning that feels harder often lasts longer.',long:'Effortful recall strengthens memory more than easy re-reading.'},
+    {k:'term',t:630,name:'Leitner system',short:'Flashcards move between boxes with longer gaps.',long:'A correct card moves to a box you review less often; a missed card goes back to box one.'},
+    {k:'take',t:1015,name:'Write three questions tonight',short:'Turn today’s notes into questions and answer them tomorrow.',long:'Three questions per lecture is enough to start a habit.'}]};
+const ANSWER='A review does two things at once.\n\nFirst, it lifts recall back to **nearly 100%**. Second, and this is the part that matters, the curve that follows is **flatter** than the one before, so the same memory now takes longer to fade.\n\n- After the first review you might hold it for 2 days\n- After the second, about a week\n- After the third, close to a month\n\nThat is why the gaps can keep growing. See the chart at [5:40].';
+function start(){const f=document.getElementById('panel'),w=f.contentWindow,n=w&&w.naxus;if(!n)return;
+  const handler=m=>{
+    if(m.type==='ask'){n.chatStart(m.q);let i=0;setTimeout(function step(){if(i>=ANSWER.length){n.chatDone({text:ANSWER,sources:['transcript 5:35–6:10','video 6:12']});return}
+        n.chatDelta(ANSWER.slice(i,i+6));i+=6;setTimeout(step,22)},700)}
+    else if(m.type==='seek'){T=m.t;tick(0)}
+    else if(m.type==='history')n.setHistory([{title:'The forgetting curve, explained',host:'youtube.com',video:true,at:Date.now()/1000-240,url:'#',key:'a',summary:'Memory fades fast and then levels off. Well-timed reviews flatten the curve.'},{title:'Spaced repetition',host:'en.wikipedia.org',video:false,at:Date.now()/1000-5400,url:'#',key:'b',summary:'A learning technique usually performed with flashcards, with harder cards shown more often.'}]);
+    else if(m.type==='save'||m.type==='savesel'){n.saved('The forgetting curve, explained.md');n.vaultSaved('The forgetting curve, explained.md')}
+    else if(m.type==='settings')location.hash='ai';
+    else if(m.type==='retry'){n.reset(page);setTimeout(()=>n.setOverview(overview),900)}
+  };
+  try{w.webkit={messageHandlers:{naxus:{postMessage:handler}}}}catch(e){}
+  if(!(w.webkit&&w.webkit.messageHandlers&&w.webkit.messageHandlers.naxus)){try{Object.defineProperty(w,'webkit',{value:{messageHandlers:{naxus:{postMessage:handler}}},configurable:true})}catch(e){}}
+  n.setPrefs(prefs());n.open(true);n.reset(Object.assign({},page,{t:T}));n.setStatus({tx:'ok',lines:214,ov:'load'});
+  n.setNote({exists:true,name:'The forgetting curve, explained',parts:['Summary','Chapters','Moments'],terms:4,qa:2});
+  setTimeout(()=>{n.setOverview(overview);n.vaultSaved('The forgetting curve, explained.md')},700);
+  setInterval(()=>tick(1),1000);tick(0);
+  matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>n.setPrefs(prefs()));
+  new MutationObserver(()=>n.setPrefs(prefs())).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+  function tick(d){T=Math.min(DUR,T+d);n.setTime(T);document.getElementById('prog').style.width=(T/DUR*100)+'%'}
+}
+/* ---- hero: scattered marks drift in from the left and settle, row by row, into a page of notes ---- */
+(function(){
+  const cv=document.getElementById('flow'),cx=cv.getContext('2d'),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  let W=0,H=0,slots=[],amb=[],card=null,raf=0;const P=16;
+  function rnd(i){const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+  function layout(){const r=cv.getBoundingClientRect(),d=Math.min(2,devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cx.setTransform(d,0,0,d,0,0);
+    const wide=W>900,x0=wide?Math.max(W*.56,W/2+60):W*.08,x1=wide?Math.min(W-46,W/2+494):W*.92,y0=wide?96:H-410,y1=wide?H-190:H-185;
+    card={x:x0-22,y:y0-26,w:x1-x0+44,h:y1-y0+46};slots=[];let i=0,row=0;
+    for(let y=y0;y<y1;y+=15,row++){const para=row%7===6;if(para)continue;const head=row%7===0;let x=x0;const end=x0+(x1-x0)*(head?.45:(.62+rnd(row)*.38));
+      while(x<end){const len=head?46+rnd(i)*40:12+rnd(i*3+1)*38;if(x+len>x1)break;const k=rnd(i*7+2);
+        slots.push({x,y,len,head,col:head?'#ebe8e1':k<.09?'#f4cb4d':k<.13?'#86b6ff':k<.16?'#ff8f7a':'#c9c6bf',
+          sx:-40-rnd(i*5)*W*.25,sy:H*(.08+rnd(i*11)*.8),amp:20+rnd(i*13)*60,fr:.6+rnd(i*17)*1.6,ph:rnd(i*19)*6.28,i});
+        x+=len+8;i++}}
+    slots.forEach(s=>s.o=s.i/slots.length*5.5+rnd(s.i*23)*.6);
+    amb=[];const n=wide?150:60;for(let j=0;j<n;j++)amb.push({y:H*rnd(j*3+5),sp:18+rnd(j*7)*46,amp:10+rnd(j*11)*40,fr:.3+rnd(j*13),ph:rnd(j*17)*6.28,off:rnd(j*19)*W,r:.7+rnd(j*23)*1.3})}
+  const ease=v=>v<.5?4*v*v*v:1-Math.pow(-2*v+2,3)/2;
+  function dash(x,y,len,h,col,a){cx.globalAlpha=a;cx.fillStyle=col;cx.beginPath();cx.roundRect(x,y-h/2,Math.max(h,len),h,h/2);cx.fill()}
+  function frame(ms){const t=ms/1000;cx.clearRect(0,0,W,H);
+    cx.globalAlpha=1;cx.fillStyle='rgba(255,255,255,.025)';cx.strokeStyle='rgba(255,255,255,.08)';cx.lineWidth=1;cx.beginPath();cx.roundRect(card.x,card.y,card.w,card.h,14);cx.fill();cx.stroke();
+    const lim=W>900?card.x:W;
+    for(const p of amb){const x=((p.off+t*p.sp)%(lim+60))-30,y=p.y+Math.sin(t*p.fr+p.ph)*p.amp,a=Math.min(1,x/120)*Math.max(0,1-x/lim)*.5;
+      if(a>0){cx.globalAlpha=a;cx.fillStyle='#8d93a0';cx.beginPath();cx.arc(x,y,p.r,0,6.28);cx.fill()}}
+    for(const s of slots){const u=still?.7:(((t-s.o)%P)+P)%P/P;let x,y,len=2,a=1,col='#8d93a0';
+      const dx=s.sx+(s.x-s.sx)*.72, dy=s.sy;
+      if(u<.3){const v=u/.3;x=s.sx+(dx-s.sx)*v;y=dy+Math.sin(v*6.28*s.fr+s.ph)*s.amp;a=Math.min(1,v*5)*.7}
+      else if(u<.44){const v=ease((u-.3)/.14),bx=dx,by=dy+Math.sin(6.28*s.fr+s.ph)*s.amp;x=bx+(s.x-bx)*v;y=by+(s.y-by)*v;len=2+(s.len-2)*v;col=v>.5?s.col:'#8d93a0';a=.7+.3*v}
+      else{x=s.x;y=s.y;len=s.len;col=s.col;a=u>.93?(1-u)/.07:1;if(u<.5&&col!=='#c9c6bf')a=1}
+      dash(x,y,len,s.head?4:(len>3?2.6:2.2),col,a*(col==='#c9c6bf'?.55:.95))}
+    cx.globalAlpha=1;if(!still)raf=requestAnimationFrame(frame)}
+  if(!cx.roundRect)CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){this.rect(x,y,w,h)};
+  layout();raf=requestAnimationFrame(frame);
+  addEventListener('resize',()=>{layout();if(still)requestAnimationFrame(frame)});
+  document.addEventListener('visibilitychange',()=>{cancelAnimationFrame(raf);if(!document.hidden&&!still)raf=requestAnimationFrame(frame)});
+})();
+const fr=document.getElementById('panel');
+if(fr.contentDocument&&fr.contentDocument.readyState==='complete'&&fr.contentWindow.naxus)start();else fr.addEventListener('load',start);
+document.getElementById('copy').addEventListener('click',async e=>{const b=e.currentTarget,t=document.querySelector('#cmd code').textContent;
+  try{await navigator.clipboard.writeText(t);b.textContent='Copied'}catch(err){const r=document.createRange();r.selectNodeContents(document.querySelector('#cmd code'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected, press ⌘C'}
+  setTimeout(()=>b.textContent='Copy',1800)});
+</script>
+</body>
+</html>
