@@ -22,62 +22,117 @@ final class KeyPanel: NSPanel {
     }
 }
 
-/// The N pill from the demo (#corner): black, white N, ⌥N key hint, white dot for unseen moments.
-final class CornerView: NSView {
-    var onClick: (() -> Void)?
-    var hasNew = false { didSet { needsDisplay = true } }
-    private var hover = false
-    var palette = CornerView.palette(for: "") { didSet { needsDisplay = true } }
+/// The Naxus button: a bookmark on the browser window's edge. A thin highlighter sliver when idle, a tab with an N
+/// when the pointer is near or the panel is open. Click opens or closes the panel; drag moves it along or across the window.
+/// The window keeps one size; only the drawn shape grows, and macOS passes clicks through the clear part.
+final class BookmarkView: NSView {
+    struct Palette { let fill, border, text, accent: NSColor }
 
-    /// (pill fill, border, key text, accent) per theme, matching theme.js.
-    static func palette(for theme: String) -> (NSColor, NSColor, NSColor) {
-        func c(_ h: Int) -> NSColor { NSColor(red: CGFloat(h >> 16 & 255) / 255, green: CGFloat(h >> 8 & 255) / 255, blue: CGFloat(h & 255) / 255, alpha: 1) }
+    var onClick: (() -> Void)?
+    var onDrag: ((_ start: NSPoint, _ now: NSPoint) -> Void)?
+    var onDrop: (() -> Void)?
+    var palette = BookmarkView.palette(theme: "", accent: "") { didSet { needsDisplay = true } }
+    /// The edge the bookmark hangs on: true when it sticks out to the right of the window's left edge.
+    var onLeft = false { didSet { if onLeft != oldValue { needsDisplay = true } } }
+    var hasNew = false { didSet { if hasNew != oldValue { needsDisplay = true; if hasNew && idle { nudge() } } } }
+    var idle = false { didSet { if idle != oldValue { animate(to: idle ? Self.sliver : Self.full) } } }
+    /// Fainter over full-screen video.
+    var fullScreen = false { didSet { if fullScreen != oldValue { needsDisplay = true } } }
+    private(set) var dragging = false
+
+    static let size = NSSize(width: 48, height: 46)
+    private static let sliver: CGFloat = 6, full: CGFloat = 40
+    private var shown = BookmarkView.full, target = BookmarkView.full, speed: CGFloat = 0
+    private var timer: Timer?
+    private var downAt: NSPoint?
+
+    /// Colours per theme, matching theme.js (bg, line2, fg, acc).
+    static func palette(theme: String, accent: String) -> Palette {
+        func c(_ h: Int) -> NSColor { NSColor(srgbRed: CGFloat(h >> 16 & 255) / 255, green: CGFloat(h >> 8 & 255) / 255, blue: CGFloat(h & 255) / 255, alpha: 1) }
+        let t: (Int, Int, Int, Int)
         switch theme {
-        case "Light": return (c(0x18181b), c(0xd4d4d8), c(0xa1a1aa))
-        case "Midnight Blue": return (c(0x0f1a3d), c(0x2b3a63), c(0x8d9bc4))
-        case "Terminal": return (c(0x000000), c(0x274027), c(0x6fae6f))
-        case "High Contrast": return (c(0x000000), c(0xffffff), c(0xe0e0e0))
-        default: return (c(0x000000), c(0x2e2e2e), c(0x8f8f8f))
+        case "Light": t = (0xf5f5f2, 0xc6c6bf, 0x1a1c20, 0xf2c230)
+        case "Midnight Blue": t = (0x0a0f1e, 0x2b3a63, 0xe6ecff, 0x7aa2ff)
+        case "Terminal": t = (0x050805, 0x274027, 0xb8f5b8, 0x4ade80)
+        case "High Contrast": t = (0x000000, 0xffffff, 0xffffff, 0xffff00)
+        default: t = (0x101216, 0x363c47, 0xebe8e1, 0xf4cb4d)
         }
+        return Palette(fill: c(t.0), border: c(t.1), text: c(t.2), accent: c(Int(accent.replacingOccurrences(of: "#", with: ""), radix: 16) ?? t.3))
     }
 
     override var isFlipped: Bool { true }
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func mouseDown(with event: NSEvent) { onClick?() }
-    override func updateTrackingAreas() {
-        trackingAreas.forEach(removeTrackingArea)
-        addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeAlways], owner: self))
-    }
-    override func mouseEntered(with event: NSEvent) { hover = true; needsDisplay = true }
-    override func mouseExited(with event: NSEvent) { hover = false; needsDisplay = true }
     override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
+    override func isAccessibilityElement() -> Bool { true }
+    override func accessibilityRole() -> NSAccessibility.Role? { .button }
+    override func accessibilityLabel() -> String? { "Open or close Naxus" }
+    override func accessibilityPerformPress() -> Bool { onClick?(); return true }
 
-    static let size = NSSize(width: 72, height: 36)
+    override func mouseDown(with event: NSEvent) { downAt = NSEvent.mouseLocation; idle = false }
+    override func mouseDragged(with event: NSEvent) {
+        guard let d = downAt else { return }
+        let p = NSEvent.mouseLocation
+        if !dragging && abs(p.x - d.x) + abs(p.y - d.y) > 5 { dragging = true }
+        if dragging { onDrag?(d, p) }
+    }
+    override func mouseUp(with event: NSEvent) {
+        let moved = dragging
+        downAt = nil; dragging = false
+        if moved { onDrop?() } else { onClick?() }
+    }
+
+    /// A short swell of the sliver: something new arrived.
+    private func nudge() {
+        animate(to: 18)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            guard let self, self.idle else { return }
+            self.animate(to: Self.sliver)
+        }
+    }
+
+    private func animate(to w: CGFloat) {
+        target = w
+        if NSWorkspace.shared.accessibilityDisplayShouldReduceMotion { shown = w; speed = 0; needsDisplay = true; return }
+        guard timer == nil else { return }
+        let t = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] t in
+            guard let self else { t.invalidate(); return }
+            // A lightly damped spring, so the tab overshoots a little like the preview.
+            self.speed += ((self.target - self.shown) * 420 - self.speed * 28) / 60
+            self.shown += self.speed / 60
+            if abs(self.target - self.shown) < 0.2 && abs(self.speed) < 4 {
+                self.shown = self.target; self.speed = 0; t.invalidate(); self.timer = nil
+            }
+            self.needsDisplay = true
+        }
+        timer = t
+        RunLoop.main.add(t, forMode: .common)
+    }
 
     override func draw(_ dirty: NSRect) {
-        let pill = NSRect(x: 0.5, y: 2.5, width: bounds.width - 1, height: 33)
-        let path = NSBezierPath(roundedRect: pill, xRadius: 9, yRadius: 9)
-        palette.0.setFill(); path.fill()
-        (hover ? palette.1.blended(withFraction: 0.35, of: .white) ?? palette.1 : palette.1).setStroke(); path.lineWidth = 1; path.stroke()
+        let w = min(max(shown, Self.sliver), bounds.width)
+        let open = min(max((w - Self.sliver) / (Self.full - Self.sliver), 0), 1)   // 0 sliver, 1 tab
+        // Drawn past the window edge so only the outer corners are rounded and the edge side has no border.
+        let r = NSRect(x: onLeft ? -20 : bounds.width - w + 0.5, y: 0.5, width: w + 19.5, height: bounds.height - 1)
+        let rad = min(11, w / 2 + 1)
+        let path = NSBezierPath(roundedRect: r, xRadius: rad, yRadius: rad)
+        let alpha = (fullScreen ? 0.35 : 0.6) + (fullScreen ? 0.65 : 0.4) * open
+        (palette.accent.blended(withFraction: open, of: palette.fill) ?? palette.fill).withAlphaComponent(alpha).setFill(); path.fill()
+        (palette.accent.blended(withFraction: open, of: palette.border) ?? palette.border).withAlphaComponent(alpha).setStroke()
+        path.lineWidth = 1; path.stroke()
 
-        let n = NSAttributedString(string: "N", attributes: [
-            .font: NSFont.systemFont(ofSize: 15, weight: .heavy), .foregroundColor: NSColor.white, .kern: -0.5])
-        let ns = n.size()
-        n.draw(at: NSPoint(x: 4 + (26 - ns.width) / 2, y: 6.5 + (26 - ns.height) / 2))
-
-        let kbdFont = NSFont(name: "JetBrainsMono-Medium", size: 10.5) ?? .monospacedSystemFont(ofSize: 10.5, weight: .medium)
-        let k = NSAttributedString(string: "⌥N", attributes: [.font: kbdFont, .foregroundColor: palette.2])
-        let ks = k.size()
-        let kr = NSRect(x: 38, y: 19 - (ks.height + 2) / 2, width: ks.width + 10, height: ks.height + 2)
-        let kp = NSBezierPath(roundedRect: kr, xRadius: 4, yRadius: 4)
-        NSColor(white: 0.11, alpha: 1).setFill(); kp.fill()
-        NSColor(white: 0.18, alpha: 1).setStroke(); kp.lineWidth = 1; kp.stroke()
-        k.draw(at: NSPoint(x: kr.minX + 5, y: kr.minY + 1))
-
-        if hasNew {
-            let d = NSBezierPath(ovalIn: NSRect(x: 22, y: 0, width: 9, height: 9))
-            palette.0.setStroke(); d.lineWidth = 2; d.stroke()
-            NSColor.white.setFill(); d.fill()
+        let mid = onLeft ? w - Self.full / 2 : bounds.width - w + Self.full / 2
+        if open > 0.5 {
+            let base = NSFont.systemFont(ofSize: 19, weight: .bold).fontDescriptor
+            let desc = (base.withDesign(.serif) ?? base).withSymbolicTraits([.italic, .bold])
+            let n = NSAttributedString(string: "N", attributes: [
+                .font: NSFont(descriptor: desc, size: 19) ?? .boldSystemFont(ofSize: 19),
+                .foregroundColor: palette.text.withAlphaComponent((open - 0.5) * 2)])
+            let s = n.size()
+            n.draw(at: NSPoint(x: mid - s.width / 2, y: (bounds.height - s.height) / 2))
+            if hasNew {
+                palette.accent.setFill()
+                NSBezierPath(ovalIn: NSRect(x: onLeft ? w - 13 : bounds.width - w + 6, y: 6, width: 7, height: 7)).fill()
+            }
         }
     }
 }
@@ -166,42 +221,5 @@ final class SettingsWindow: NSObject, WKScriptMessageHandler, WKNavigationDelega
             })
         default: break
         }
-    }
-}
-
-
-/// The N tab that sticks out of the panel's left edge: click to collapse or expand the panel.
-final class TabView: NSView {
-    var onClick: (() -> Void)?
-    var palette = CornerView.palette(for: "") { didSet { needsDisplay = true } }
-    var collapsed = false { didSet { needsDisplay = true } }
-    var dot: NSColor? { didSet { needsDisplay = true } }
-    static let size = NSSize(width: 28, height: 44)
-    private var hover = false
-    override var isFlipped: Bool { true }
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override func mouseDown(with event: NSEvent) { onClick?() }
-    override func updateTrackingAreas() {
-        trackingAreas.forEach(removeTrackingArea)
-        addTrackingArea(NSTrackingArea(rect: bounds, options: [.mouseEnteredAndExited, .activeAlways], owner: self))
-    }
-    override func mouseEntered(with event: NSEvent) { hover = true; needsDisplay = true }
-    override func mouseExited(with event: NSEvent) { hover = false; needsDisplay = true }
-    override func resetCursorRects() { addCursorRect(bounds, cursor: .pointingHand) }
-    override func draw(_ dirty: NSRect) {
-        let r = bounds.insetBy(dx: 0.5, dy: 0.5)
-        let path = NSBezierPath(); let rad: CGFloat = 9
-        path.move(to: NSPoint(x: r.maxX, y: r.minY)); path.line(to: NSPoint(x: r.minX + rad, y: r.minY))
-        path.appendArc(withCenter: NSPoint(x: r.minX + rad, y: r.minY + rad), radius: rad, startAngle: 270, endAngle: 180, clockwise: true)
-        path.line(to: NSPoint(x: r.minX, y: r.maxY - rad))
-        path.appendArc(withCenter: NSPoint(x: r.minX + rad, y: r.maxY - rad), radius: rad, startAngle: 180, endAngle: 90, clockwise: true)
-        path.line(to: NSPoint(x: r.maxX, y: r.maxY)); path.close()
-        palette.0.setFill(); path.fill()
-        (hover ? palette.1.blended(withFraction: 0.35, of: .white) ?? palette.1 : palette.1).setStroke(); path.lineWidth = 1; path.stroke()
-        let n = NSAttributedString(string: "N", attributes: [.font: NSFont.systemFont(ofSize: 15, weight: .heavy), .foregroundColor: NSColor.white, .kern: -0.5])
-        let ns = n.size(); n.draw(at: NSPoint(x: (bounds.width - ns.width) / 2 + 1, y: 10))
-        let chev = NSAttributedString(string: collapsed ? "‹" : "›", attributes: [.font: NSFont.systemFont(ofSize: 11, weight: .semibold), .foregroundColor: palette.2])
-        let cs = chev.size(); chev.draw(at: NSPoint(x: (bounds.width - cs.width) / 2 + 1, y: 26))
-        if let d = dot { d.setFill(); NSBezierPath(ovalIn: NSRect(x: bounds.width - 9, y: 5, width: 5, height: 5)).fill() }
     }
 }

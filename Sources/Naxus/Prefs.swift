@@ -16,7 +16,8 @@ final class Prefs {
         "browsers": ["chrome": true, "brave": true, "safari": true],
         "model": "smart", "length": "short", "language": "",
         "provider": "claude-cli", "aiBase": "", "aiModel": "", "aiModelFast": "",
-        "vault": "~/Documents/Naxus", "vaultSave": true, "watchLog": true, "panelWidth": 0, "collapsed": false,
+        "vault": "~/Documents/Naxus", "vaultSave": true, "watchLog": true, "panelWidth": 0,
+        "buttonSide": "right", "buttonPos": 0.1,   // where the bookmark sits: window edge, and 0 (top) to 1 (bottom)
         "blocked": ["mail.google.com", "outlook.live.com", "outlook.office.com", "mail.proton.me",
                     "paypal.com", "revolut.com", "wise.com", "chase.com", "bankofamerica.com",
                     "accounts.google.com", "1password.com", "bitwarden.com"],
@@ -38,8 +39,12 @@ final class Prefs {
         values = v
     }
 
-    func set(_ patch: [String: Any]) {
+    func set(_ patch: [String: Any], save write: Bool = true) {
         for (k, x) in patch { values[k] = x }
+        if write { save() }
+    }
+
+    func save() {
         if let d = try? JSONSerialization.data(withJSONObject: values, options: [.prettyPrinted, .sortedKeys]) {
             try? d.write(to: Prefs.file, options: .atomic)
         }

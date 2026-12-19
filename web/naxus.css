@@ -36,6 +36,7 @@ html.nopen #tabs{animation-delay:.04s}html.nopen #comp{animation-delay:.1s}html.
 button{transition:transform .12s var(--ease)}
 .btn:active,.ib:active,#send:active,#selbar button:active,#tabs button:active,.sel:active{transform:scale(.94)}
 #grip{position:fixed;left:0;top:0;bottom:0;width:7px;cursor:ew-resize;z-index:90}
+html.onleft #grip{left:auto;right:0}
 #grip:hover:after,#grip.drag:after{content:"";position:absolute;left:2px;top:50%;height:36px;width:3px;margin-top:-18px;border-radius:2px;background:var(--line2)}
 
 #nx header{display:flex;align-items:center;gap:8px;height:46px;padding:0 8px 0 var(--pad);flex:none}

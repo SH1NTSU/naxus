@@ -34,12 +34,15 @@ var hotKeyAction: (() -> Void)?
 
 final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNavigationDelegate {
     var status: NSStatusItem!
-    let corner = KeyPanel(size: CornerView.size)
-    let cornerView = CornerView(frame: NSRect(origin: .zero, size: CornerView.size))
+    let button = KeyPanel(size: BookmarkView.size)
+    let bookmark = BookmarkView(frame: NSRect(origin: .zero, size: BookmarkView.size))
+    var lastNear = Date()                   // when the pointer was last near the bookmark
+    var grab: (y: CGFloat, range: ClosedRange<CGFloat>)?  // bookmark position when a drag began
     var panel: KeyPanel!
     var web: PanelWebView!
     var webReady = false
     var isOpen = false
+    var closing = false                     // the close animation is playing
     var browser: BrowserApp?
     var lastFrame: NSRect?
     var cur: PageState?
@@ -53,8 +56,6 @@ final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     var settings: SettingsWindow!
     var hotKeyRef: EventHotKeyRef?
     var checkingPerms = false
-    let tab = KeyPanel(size: TabView.size)
-    let tabView = TabView(frame: NSRect(origin: .zero, size: TabView.size))
     var dragW: CGFloat?
     var lastMove = Date.distantPast
     // Watch log: the page the user is on and how long they have been on it.
@@ -101,15 +102,16 @@ final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
 
         settings = SettingsWindow(owner: self)
 
-        corner.takesKey = false
-        corner.hasShadow = false
-        corner.contentView = cornerView
-        cornerView.onClick = { [weak self] in self?.open() }
-
-        tab.takesKey = false
-        tab.hasShadow = false
-        tab.contentView = tabView
-        tabView.onClick = { [weak self] in self?.toggleCollapse() }
+        button.takesKey = false
+        button.hasShadow = false
+        button.contentView = bookmark
+        bookmark.onClick = { [weak self] in self?.toggle() }
+        bookmark.onDrag = { [weak self] start, now in self?.dragBookmark(start, now) }
+        bookmark.onDrop = { [weak self] in
+            guard let self else { return }
+            self.grab = nil; self.lastNear = Date()
+            self.prefs.save()
+        }
 
         let cfg = WKWebViewConfiguration()
         cfg.userContentController.add(self, name: "naxus")
@@ -146,7 +148,7 @@ final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         let js = cmd.trimmingCharacters(in: .whitespacesAndNewlines)
         func out(_ v: Any?) {
             let o: [String: Any] = ["result": v ?? NSNull(), "open": isOpen, "panel": NSStringFromRect(panel.frame),
-                                    "corner": NSStringFromRect(corner.frame), "tab": NSStringFromRect(tab.frame)]
+                                    "button": NSStringFromRect(button.frame), "idle": bookmark.idle]
             if let d = try? JSONSerialization.data(withJSONObject: o, options: .prettyPrinted) { try? d.write(to: URL(fileURLWithPath: "/tmp/naxus-debug.json")) }
         }
         switch js {
@@ -167,16 +169,24 @@ final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
 
     func applicationWillTerminate(_ n: Notification) { flushWatch() }
 
-    func toggleCollapse() {
-        prefs.set(["collapsed": !prefs.bool("collapsed")])
-        if !isOpen { open(); return }
+    /// Moves the bookmark with the pointer. It can change sides only while the panel is closed.
+    func dragBookmark(_ start: NSPoint, _ now: NSPoint) {
+        guard let bf = lastFrame else { return }
+        if grab == nil { grab = (button.frame.minY, buttonRange(bf)) }
+        guard let g = grab else { return }
+        let y = min(max(g.y + now.y - start.y, g.range.lowerBound), g.range.upperBound)
+        let span = g.range.upperBound - g.range.lowerBound
+        var patch: [String: Any] = ["buttonPos": span > 0 ? Double((g.range.upperBound - y) / span) : 0.0]
+        if !isOpen { patch["buttonSide"] = now.x < bf.midX ? "left" : "right" }
+        prefs.set(patch, save: false)
         follow()
-        if prefs.bool("collapsed") { fade(panel, to: 0) { [weak self] in self?.panel.orderOut(nil) } }
-        else { panel.alphaValue = 0; panel.orderFront(nil); fade(panel, to: 1) }
     }
 
-    func fade(_ w: NSWindow, to a: CGFloat, done: (() -> Void)? = nil) {
-        NSAnimationContext.runAnimationGroup({ c in c.duration = 0.16; w.animator().alphaValue = a }, completionHandler: done)
+    /// Lowest and highest place for the bookmark (its bottom edge) on the browser window.
+    func buttonRange(_ bf: NSRect) -> ClosedRange<CGFloat> {
+        let screen = NSScreen.screens.first { $0.frame.intersects(bf) }?.frame ?? bf
+        let lo = max(bf.minY, screen.minY) + 8, hi = min(bf.maxY, screen.maxY) - BookmarkView.size.height - 8
+        return lo...max(lo, hi)
     }
 
     func webView(_ w: WKWebView, didFinish nav: WKNavigation!) { webReady = true; call("setPrefs", prefs.values) }
@@ -197,7 +207,7 @@ final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         settings?.push(prefs.values)
         let key = prefs.str("hotkey")
         (status.menu?.items.first)?.title = "Open Naxus   ⌥" + (key.isEmpty ? "N" : key)
-        cornerView.palette = CornerView.palette(for: prefs.str("theme"))
+        bookmark.palette = BookmarkView.palette(theme: prefs.str("theme"), accent: prefs.str("accent"))
         features.forEach { $0.prefsChanged() }
         let want = prefs.bool("launchAtLogin"), on = SMAppService.mainApp.status == .enabled
         if want && !on { try? SMAppService.mainApp.register() } else if !want && on { try? SMAppService.mainApp.unregister() }
@@ -266,7 +276,7 @@ final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         let front = frontBrowser()
         if front == nil {
             // Our own panel being key doesn't change the frontmost app (non-activating), so nil means another app.
-            corner.orderOut(nil); panel.orderOut(nil); tab.orderOut(nil); return
+            button.orderOut(nil); panel.orderOut(nil); return
         }
         if front?.bundleID != browser?.bundleID { browser = front; if isOpen { refreshPage() } }
         let fallback = NSScreen.main?.visibleFrame ?? .zero
@@ -279,25 +289,30 @@ final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         let saved = CGFloat(prefs.values["panelWidth"] as? Double ?? Double(prefs.values["panelWidth"] as? Int ?? 0))
         var w = dragW ?? (saved > 0 ? saved : min(520, max(340, bf.width * 0.32)))
         w = max(300, min(w, bf.width < 760 ? bf.width * 0.55 : 700))
-        let right = min(bf.maxX, screen.maxX) - 8
-        let pf = NSRect(x: right - w, y: bottom, width: w, height: max(300, top - bottom))
-        let cf = NSRect(x: right - CornerView.size.width, y: top - CornerView.size.height - 4,
-                        width: CornerView.size.width, height: CornerView.size.height)
-        let collapsed = prefs.bool("collapsed")
-        let tf = NSRect(x: (collapsed ? right : pf.minX) - TabView.size.width, y: top - TabView.size.height - 12,
-                        width: TabView.size.width, height: TabView.size.height)
+        let left = prefs.str("buttonSide") == "left"
+        let minX = max(bf.minX, screen.minX), maxX = min(bf.maxX, screen.maxX)
+        let pf = NSRect(x: left ? minX + 8 : maxX - 8 - w, y: bottom, width: w, height: max(300, top - bottom))
+        // The bookmark hangs on the window edge, or on the panel's inner edge while the panel is open.
+        let range = buttonRange(bf), pos = CGFloat((prefs["buttonPos"] as? NSNumber)?.doubleValue ?? 0.1)
+        var by = range.upperBound - pos * (range.upperBound - range.lowerBound)
+        if isOpen { by = min(max(by, pf.minY + 14), pf.maxY - BookmarkView.size.height - 14) }
+        let edge = isOpen ? (left ? pf.maxX - 1 : pf.minX + 1) : (left ? minX : maxX)
+        let nf = NSRect(x: left ? edge : edge - BookmarkView.size.width, y: by, width: BookmarkView.size.width, height: BookmarkView.size.height)
         if panel.frame != pf { panel.setFrame(pf, display: true) }
-        if corner.frame != cf { corner.setFrame(cf, display: true) }
-        if tab.frame != tf { tab.setFrame(tf, display: true) }
-        tabView.collapsed = collapsed
+        if button.frame != nf { button.setFrame(nf, display: true) }
+        if bookmark.onLeft != left { bookmark.onLeft = left; call("side", left ? "left" : "right") }
+        bookmark.fullScreen = NSScreen.screens.contains { $0.frame == bf }
+
+        // Tuck away into a sliver a moment after the pointer leaves.
+        let m = NSEvent.mouseLocation
+        let near = abs(m.x - edge) < 90 && abs(m.y - nf.midY) < 110
+        if near || isOpen || bookmark.dragging { lastNear = Date() }
+        bookmark.idle = Date().timeIntervalSince(lastNear) > 2.2
+
         if isOpen {
-            corner.orderOut(nil)
-            if !tab.isVisible { tab.orderFront(nil) }
-            if !collapsed && !panel.isVisible { panel.orderFront(nil) }
-        } else {
-            panel.orderOut(nil); tab.orderOut(nil)
-            if prefs.bool("pill") { if !corner.isVisible { corner.orderFront(nil) } } else { corner.orderOut(nil) }
-        }
+            if !panel.isVisible { panel.orderFront(nil) }
+        } else if !closing { panel.orderOut(nil) }
+        if isOpen || prefs.bool("pill") { if !button.isVisible { button.orderFront(nil) } } else { button.orderOut(nil) }
 
         // Once a second: time, selection and URL changes of the active tab.
         let live = isOpen || (cur?.isVideo == true && cur?.ovStatus == "ok")
@@ -324,12 +339,12 @@ final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         }
     }
 
-    /// Live moments: a white dot on the corner icon when the video passes one while the panel is closed.
+    /// Live moments: a dot on the bookmark when the video passes one while the panel is closed.
     func checkMoments() {
         guard let c = cur, let t = c.t, let ms = c.overview?["moments"] as? [[String: Any]] else { return }
         for m in ms {
             guard let mt = m["t"] as? Double, mt <= t, let name = m["name"] as? String else { continue }
-            if seenMoments.insert(c.key + name).inserted && !isOpen { cornerView.hasNew = true }
+            if seenMoments.insert(c.key + name).inserted && !isOpen { bookmark.hasNew = true }
         }
     }
 
@@ -338,22 +353,23 @@ final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
 
     func open() {
         guard frontBrowser() != nil else { NSSound.beep(); return }
-        isOpen = true; cornerView.hasNew = false
+        isOpen = true; closing = false; bookmark.hasNew = false
         follow()
-        if !prefs.bool("collapsed") {
-            panel.alphaValue = 0; panel.makeKeyAndOrderFront(nil); fade(panel, to: 1)
-        }
+        // The panel grows out of the bookmark (the page animates itself).
+        let y = (panel.frame.maxY - button.frame.midY) / max(panel.frame.height, 1) * 100
+        call("origin", prefs.str("buttonSide") == "left" ? 0 : 100, Double(min(max(y, 0), 100)))
+        panel.alphaValue = 1; panel.makeKeyAndOrderFront(nil)
         call("open", true)
         features.forEach { $0.panelOpened() }
         refreshPage()
     }
 
     func close() {
-        isOpen = false
+        isOpen = false; closing = true
         call("open", false)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.17) { [weak self] in
             guard let self, !self.isOpen else { return }
-            self.panel.orderOut(nil); self.panel.alphaValue = 1; self.follow()
+            self.closing = false; self.panel.orderOut(nil); self.follow()
         }
     }
 
@@ -769,17 +785,21 @@ final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         let pr = Process(); pr.executableURL = URL(fileURLWithPath: "/usr/bin/open"); pr.arguments = ["-b", b.bundleID, url]; try? pr.run()
     }
 
-    /// A dot on the corner pill and the edge tab: something is waiting (a new moment, cards due).
-    func setAttention(_ on: Bool) { cornerView.hasNew = on }
+    /// A dot on the bookmark: something is waiting (a new moment, cards due).
+    func setAttention(_ on: Bool) { bookmark.hasNew = on }
 
     func copyText(_ s: String) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(s, forType: .string) }
 
-    func call(_ fn: String, _ arg: Any) {
+    func call(_ fn: String, _ args: Any...) {
+        call(fn, list: args)
+    }
+
+    private func call(_ fn: String, list args: [Any]) {
         guard webReady else {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in self?.call(fn, arg) }; return
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in self?.call(fn, list: args) }; return
         }
-        // Wrap in an array so strings, numbers and bools serialize too; spread it back in JS.
-        guard let d = try? JSONSerialization.data(withJSONObject: [arg]), let json = String(data: d, encoding: .utf8) else { return }
+        // Sent as an array so strings, numbers and bools serialize too; spread back in JS.
+        guard let d = try? JSONSerialization.data(withJSONObject: args), let json = String(data: d, encoding: .utf8) else { return }
         web.evaluateJavaScript("naxus.\(fn)(...\(json))", completionHandler: nil)
     }
 

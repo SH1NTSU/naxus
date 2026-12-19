@@ -209,9 +209,10 @@ $('#kopen').onclick=kOpen;
 function saveLast(){const m=[...$$('#log .msg.ai')].pop();const b=m&&m.querySelector('.sv');if(b)b.click();else toast('No answer to save yet')}
 let PREF={};
 (()=>{const g=$('#grip');let x0=0,w0=0;
+ const width=e=>w0+(x0-e.screenX)*(document.documentElement.classList.contains('onleft')?-1:1);
  g.onpointerdown=e=>{g.setPointerCapture(e.pointerId);g.classList.add('drag');x0=e.screenX;w0=innerWidth;e.preventDefault()};
- g.onpointermove=e=>{if(!g.classList.contains('drag'))return;post({type:'resize',w:w0+(x0-e.screenX),done:false})};
- g.onpointerup=e=>{g.classList.remove('drag');post({type:'resize',w:w0+(x0-e.screenX),done:true})}})();
+ g.onpointermove=e=>{if(!g.classList.contains('drag'))return;post({type:'resize',w:width(e),done:false})};
+ g.onpointerup=e=>{g.classList.remove('drag');post({type:'resize',w:width(e),done:true})}})();
 
 function moveBar(){const b=$('#tabs button.on'),bar=$('#tabbar');if(b){bar.style.left=b.offsetLeft+'px';bar.style.width=b.offsetWidth+'px'}}
 addEventListener('load',moveBar);addEventListener('resize',moveBar);
@@ -267,6 +268,7 @@ window.naxus={
     $('#notePath').textContent=(PREF.vaultSave===false?'Notes → ':'Saving to vault · ')+p.note;$('#log').innerHTML='';
     renderSources();renderOverview();renderMoments();renderCtx();renderSugs();NX.emit('reset',p)},
   setStatus(s){S=s;renderSources();renderOverview();renderCtx();NX.emit('status',s)},
+  side(s){document.documentElement.classList.toggle('onleft',s==='left')},
   origin(x,y){const r=document.documentElement.style;r.setProperty('--ox',x+'%');r.setProperty('--oy',y+'%')},
   setOverview(o){const ov=$('#over');ov.classList.add('arrive');setTimeout(()=>ov.classList.remove('arrive'),700);ovSig='';O=o;S.ov='ok';shownMoments=new Set((o.moments||[]).filter(m=>P.kind!=='video'||m.t==null||m.t<=T+1).map(m=>m.name));
     renderSources();renderOverview();renderMoments();NX.emit('overview',o)},
