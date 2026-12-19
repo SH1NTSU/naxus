@@ -140,7 +140,26 @@ html.onleft #grip{left:auto;right:0}
 @keyframes ind{from{transform:translateX(-100%)}to{transform:translateX(250%)}}
 .shim{display:block;height:11px;margin:0 0 10px;border-radius:3px;background:linear-gradient(90deg,var(--s2),var(--s3),var(--s2));background-size:200% 100%;animation:shim 1.2s linear infinite}
 @keyframes shim{to{background-position:-200% 0}}
-#over.idle>:not(#notice){display:none}
+#over.idle>:not(#notice):not(#load){display:none}
+
+/* loading: the steps run down a spine like the chapters; each part of the overview shows up once it has something in it */
+#load{display:grid;grid-template-rows:0fr;visibility:hidden;transition:grid-template-rows .3s var(--ease),visibility .3s}
+#load>div{overflow:hidden;min-height:0}
+#over.loading #load{grid-template-rows:1fr;visibility:visible}
+#steps{list-style:none;margin:0;padding:2px 0 0}
+#steps li{position:relative;display:flex;align-items:center;gap:12px;height:30px;color:var(--faint);transition:color .2s}
+#steps li:not(:last-child):after{content:"";position:absolute;left:6px;top:23px;height:14px;width:1px;background:var(--line2)}
+#steps i{width:13px;height:13px;flex:none;display:grid;place-items:center}
+#steps i:before{content:"";width:7px;height:7px;border-radius:50%;background:var(--line2)}
+#steps .now{color:var(--fg);font-weight:600}
+#steps .now i:before{width:13px;height:13px;background:none;border:2px solid var(--line2);border-top-color:var(--acc);animation:sp .8s linear infinite}
+#steps .did{color:var(--mut)}#steps .did i:before{background:var(--fg)}
+#steps small{margin-left:auto;font:400 11px var(--mono);color:var(--mut);font-variant-numeric:tabular-nums}
+#loadHint{margin:0;padding:6px 0 var(--pad) 25px;color:var(--mut);font:italic 13px/1.45 var(--serif)}
+#over.loading .p4,#over.loading:not(.d1) .p1,#over.loading:not(.d2) .p2,#over.loading:not(.d3) .p3{display:none}
+#over.loading .p1,#over.loading .p2,#over.loading .p3{animation:vin .3s var(--ease)}
+#summary.stream:after{content:"";display:inline-block;width:7px;height:1em;margin-left:3px;vertical-align:-2px;background:var(--acc);animation:blink 1s steps(1) infinite}
+.ent.still{animation:none}
 
 /* notices: needs a setting, blocked, private, errors */
 #notice>*{animation:kin .3s var(--spring)}

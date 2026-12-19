@@ -11,6 +11,8 @@ final class PageState {
     var txStatus = "none"          // load | ok | none
     var overview: [String: Any]?
     var ovStatus = "idle"          // load | ok | err
+    var ovText = ""                // the overview as far as it has been written, shown while it streams
+    let brain = Brain()            // one per page, so opening another page doesn't cut this overview off
     var history: [(q: String, a: String)] = []
     var t: Double? = nil
     var sel = ""
@@ -51,7 +53,8 @@ final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     var busy = false
     var lastTick = Date.distantPast
     var seenMoments = Set<String>()
-    let overviewBrain = Brain(), chatBrain = Brain()
+    let chatBrain = Brain()
+    var readingKey = ""                     // the page the loading screen was last shown for
     let prefs = Prefs(), history = HistoryStore()
     var settings: SettingsWindow!
     var hotKeyRef: EventHotKeyRef?
@@ -148,7 +151,7 @@ final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         let js = cmd.trimmingCharacters(in: .whitespacesAndNewlines)
         func out(_ v: Any?) {
             let o: [String: Any] = ["result": v ?? NSNull(), "open": isOpen, "panel": NSStringFromRect(panel.frame),
-                                    "button": NSStringFromRect(button.frame), "idle": bookmark.idle]
+                                    "button": NSStringFromRect(button.frame), "idle": bookmark.rest == .idle]
             if let d = try? JSONSerialization.data(withJSONObject: o, options: .prettyPrinted) { try? d.write(to: URL(fileURLWithPath: "/tmp/naxus-debug.json")) }
         }
         switch js {
@@ -307,7 +310,8 @@ final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         let m = NSEvent.mouseLocation
         let near = abs(m.x - edge) < 90 && abs(m.y - nf.midY) < 110
         if near || isOpen || bookmark.dragging { lastNear = Date() }
-        bookmark.idle = Date().timeIntervalSince(lastNear) > 2.2
+        bookmark.rest = isOpen ? .open : Date().timeIntervalSince(lastNear) > 2.2 ? .idle : .near
+        bookmark.updateHover()
 
         if isOpen {
             if !panel.isVisible { panel.orderFront(nil) }
@@ -329,7 +333,8 @@ final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
                 self.busy = false
                 guard case .success(let s) = r, let d = try? JSONSerialization.jsonObject(with: Data(s.utf8)) as? [String: Any],
                       let url = d["url"] as? String else { return }
-                if pageKey(b.bundleID, url) != self.cur?.key { if self.isOpen { self.refreshPage() }; return }
+                let key = pageKey(b.bundleID, url)
+                if key != self.cur?.key { if self.isOpen { self.showReading(key); self.refreshPage() }; return }
                 guard let c = self.cur else { return }
                 if let t = d["t"] as? Double { c.t = t; self.call("setTime", t); self.checkMoments() }
                 let sel = d["sel"] as? String ?? ""
@@ -361,6 +366,7 @@ final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         panel.alphaValue = 1; panel.makeKeyAndOrderFront(nil)
         call("open", true)
         features.forEach { $0.panelOpened() }
+        if cur == nil { showReading("") }
         refreshPage()
     }
 
@@ -374,6 +380,13 @@ final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     }
 
     // MARK: reading the page
+    /// The loading screen for a page Naxus hasn't read yet. Once per page, so a notice about it isn't wiped every second.
+    func showReading(_ key: String) {
+        guard pages[key] == nil, key.isEmpty || key != readingKey else { return }
+        readingKey = key
+        call("reading")
+    }
+
     func refreshPage() {
         guard let b = browser ?? frontBrowser() else { return }
         busy = true
@@ -391,6 +404,7 @@ final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
                     guard let info = try? JSONSerialization.jsonObject(with: Data(s.utf8)) as? [String: Any],
                           let url = info["url"] as? String else { self.call("error", "Couldn't read the tab."); return }
                     let key = pageKey(b.bundleID, url)
+                    self.readingKey = key
                     let host = info["host"] as? String ?? ""
                     if self.prefs.isBlocked(host: host) { self.cur = nil; self.call("blocked", host); self.features.forEach { $0.pageChanged(nil) }; return }
                     let pTitle = info["title"] as? String ?? "Untitled"
@@ -467,16 +481,18 @@ final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     // MARK: overview (summary, sections, moments) — one call per page
     func startOverview(_ p: PageState) {
         guard p.ovStatus == "idle" || p.ovStatus == "err" else { return }
-        p.ovStatus = "load"; if cur === p { pushSources(p) }
+        p.ovStatus = "load"; p.ovText = ""; if cur === p { pushSources(p) }
         let sys = """
         You are Naxus, an assistant that reads the web page or video the user has open. Reply with ONLY a JSON object, no prose, no code fences:
         {"summary": "2-3 plain sentences", "sections": [{"t": seconds or null, "label": "short title"}], "moments": [{"k": "term|check|take", "name": "short name", "short": "one line", "long": "2-3 sentences", "t": seconds or null}]}
         sections: 4-8, in order (for videos use real timestamps from the transcript; for pages t is null). moments: 5-10 of the hardest terms (k=term), claims worth checking (k=check, say if they hold up) and key takeaways (k=take). In "long", cite video moments as [m:ss].
         """
-        var text = ""
-        overviewBrain.ask(prompt: pageContext(p), system: sys + languageNote(), config: aiConfig(), onDelta: { text += $0 }, onDone: { [weak self] full, err in
+        p.brain.ask(prompt: pageContext(p), system: sys + languageNote(), config: aiConfig(), onDelta: { [weak self] d in
+            p.ovText += d
+            if self?.cur === p { self?.call("overviewPart", d) }
+        }, onDone: { [weak self] full, err in
             guard let self else { return }
-            let s = full ?? text
+            let s = full ?? p.ovText
             if let a = s.firstIndex(of: "{"), let b = s.lastIndex(of: "}"),
                let o = try? JSONSerialization.jsonObject(with: Data(s[a...b].utf8)) as? [String: Any] {
                 p.overview = o; p.ovStatus = "ok"
@@ -775,7 +791,7 @@ final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
     func pushAll() {
         guard let p = cur else { return }
         call("reset", pagePayload(p)); pushSources(p)
-        if let o = p.overview { call("setOverview", o) }
+        if let o = p.overview { call("setOverview", o) } else if !p.ovText.isEmpty { call("overviewPart", p.ovText) }
         call("restoreChat", p.history.map { ["q": $0.q, "a": $0.a] })
     }
 
@@ -851,7 +867,8 @@ final class Naxus: NSObject, NSApplicationDelegate, WKScriptMessageHandler, WKNa
         case "unblock":
             if let h = d["host"] as? String { prefsChanged(["blocked": prefs.blocked.filter { $0 != h }]); refreshPage() }
         case "retry":
-            if let p = cur { pages[p.key] = nil; cur = nil }
+            if let p = cur { p.brain.cancel(); pages[p.key] = nil; cur = nil }
+            showReading("")
             refreshPage()
         default:
             // Everything else belongs to a learning tool ("explain.*", "verify.*", "cards.*", "recall.*", "lang.*").

@@ -25,15 +25,16 @@ html,body{background:transparent!important;overflow:hidden}
 
   <div class="view on" id="over">
     <div id="notice"></div>
-    <div class="lbl">Summary <span class="ts" id="sumAt"></span></div>
-    <div class="box"><p id="summary"></p></div>
+    <div id="load" role="status"><div><ol id="steps"></ol><p id="loadHint"></p></div></div>
+    <div class="lbl p1">Summary <span class="ts" id="sumAt"></span></div>
+    <div class="box p1"><p id="summary"></p></div>
     <div id="slot-now"></div>
-    <div class="lbl" id="secLbl">Chapters</div>
-    <div class="box" id="secs"></div>
-    <div class="lbl">Moments</div>
-    <div id="filt"><button data-f="all" class="on">All</button><button data-f="term">Terms</button><button data-f="check">Claims</button><button data-f="take">Takeaways</button></div>
-    <div id="feed"></div>
-    <details id="sees"><summary class="lbl">Naxus sees <span id="idx"></span></summary><div class="box" id="sources"></div></details>
+    <div class="lbl p2" id="secLbl">Chapters</div>
+    <div class="box p2" id="secs"></div>
+    <div class="lbl p3">Moments</div>
+    <div id="filt" class="p3"><button data-f="all" class="on">All</button><button data-f="term">Terms</button><button data-f="check">Claims</button><button data-f="take">Takeaways</button></div>
+    <div id="feed" class="p3"></div>
+    <details id="sees" class="p4"><summary class="lbl">Naxus sees <span id="idx"></span></summary><div class="box" id="sources"></div></details>
   </div>
   <div class="view" id="hist"><div id="slot-notes"></div><div class="lbl">This page</div><div class="box" id="noteBox"><div class="empty">Notes for this page appear here once Naxus has read it.</div></div><div class="lbl">Recent pages <button id="clrHist" class="tsp">clear</button></div><div id="histList"></div></div>
   <div class="view" id="chat">
@@ -117,35 +118,69 @@ function renderSources(){if(!P)return;const v=P.kind==='video';
   $('#sources').innerHTML=rows.filter(r=>r[3]!=='off').map(([ic,nm,st,c])=>`<div class="src ${c}">${svg(ic)}<span class="nm">${nm}</span><span class="st">${esc(st)}</span><span class="pb"><i></i></span><span class="ok"></span></div>`).join('');
   const busy=S.tx==='load'||S.ov==='load';$('#idx').textContent=busy?'indexing…':S.ov==='ok'?'indexed':''}
 
+/* ---------- loading: the steps, and the overview as far as it has been written ---------- */
+let reading=false,D=null,dTxt='',loadKey='',loadAt=0,loadT=0,dRaf=0;
+/* Reads the unfinished JSON of an overview: the summary so far, and every chapter and moment that is complete. */
+function partial(t){
+  const m=/"summary"\s*:\s*"((?:[^"\\]|\\.)*)("?)/s.exec(t);let sum='';
+  if(m)try{sum=JSON.parse('"'+m[1].replace(/\\(u[0-9a-f]{0,3})?$/i,'').replace(/[\n\r\t]/g,' ')+'"')}catch(e){}
+  const list=name=>{const at=new RegExp('"'+name+'"\\s*:\\s*\\[').exec(t);if(!at)return null;
+    const out=[];let depth=0,from=0,str=false;
+    for(let i=at.index+at[0].length;i<t.length;i++){const c=t[i];
+      if(str){if(c==='\\')i++;else if(c==='"')str=false;continue}
+      if(c==='"')str=true;else if(c==='{'){if(!depth++)from=i}
+      else if(c==='}'){if(!--depth)try{out.push(JSON.parse(t.slice(from,i+1)))}catch(e){}}
+      else if(c===']'&&!depth)break}
+    return out};
+  return{summary:sum,summaryDone:!!(m&&m[2]),sections:list('sections')||[],moments:list('moments')}}
+const loading=()=>reading||(!!P&&!O&&S.ov!=='err');
+function renderLoad(){const on=loading(),ov=$('#over');ov.classList.toggle('loading',on);
+  ov.classList.toggle('d1',!!(D&&D.summary));ov.classList.toggle('d2',!!(D&&D.sections.length));ov.classList.toggle('d3',!!(D&&D.moments&&D.moments.length));
+  if(!on){clearInterval(loadT);loadT=0;loadKey='';return}
+  const key=P?P.key||P.url||P.title:'';
+  if(!loadT||(loadKey&&key!==loadKey)){loadAt=Date.now();clearInterval(loadT);loadT=setInterval(renderLoad,1000)}
+  loadKey=key;
+  const v=!!P&&P.kind==='video',tx=v&&S.tx==='load',secs=Math.floor((Date.now()-loadAt)/1000);
+  const s=[['Reading the page',P&&!v?P.words.toLocaleString()+' words':'',reading?1:2]];
+  if(v)s.push(['Getting the transcript',tx?'':S.tx==='ok'?S.lines+' lines':'no captions',tx?1:2]);
+  const sum=reading||tx?0:D&&D.summaryDone?2:1;
+  s.push(['Writing the summary','',sum],[v?'Finding chapters and moments':'Picking out key points',D&&D.moments&&D.moments.length?D.moments.length+' so far':'',sum===2?1:0]);
+  const ol=$('#steps');while(ol.children.length>s.length)ol.lastChild.remove();
+  s.forEach(([name,note,st],i)=>{let li=ol.children[i];if(!li){li=document.createElement('li');li.innerHTML='<i></i><span></span><small></small>';ol.append(li)}
+    li.className=['wait','now','did'][st];li.children[1].textContent=name;li.children[2].textContent=note||(st===1&&secs>2?secs+'s':'')});
+  $('#loadHint').textContent=secs<12?'':'Still working. Long pages and videos take longer.'+(P?' You can already ask a question below.':'')}
+function drawDraft(){dRaf=0;if(!P||O||!dTxt)return;D=partial(dTxt);renderLoad();renderOverview(true);renderMoments()}
+
 let ovSig='';
 function renderOverview(force){if(!P)return;const v=P.kind==='video';
   $('#secLbl').textContent=v?'Chapters':'Outline';$('#sumAt').textContent=v?'whole video':'whole page';
-  if(!O){$('#summary').innerHTML=S.ov==='err'?'Couldn’t summarise this page. <span class="tsp" id="retryOv">retry</span>':'<span class="shim"></span><span class="shim"></span><span class="shim" style="width:70%"></span>';
-    $('#secs').innerHTML='<div class="shim"></div><div class="shim" style="width:60%"></div><div class="shim" style="width:75%"></div>';
+  const o=O||D;
+  if(!o||S.ov==='err'){$('#summary').innerHTML=S.ov==='err'?'Couldn’t summarise this page. <span class="tsp" id="retryOv">retry</span>':'';
+    $('#secs').innerHTML='';
     const r=$('#retryOv');if(r)r.onclick=()=>post({type:'retry'});return}
-  $('#summary').innerHTML=md(O.summary||'');bindTs($('#summary'));
-  const secs=O.sections||[];
+  $('#summary').innerHTML=md(o.summary||'');$('#summary').classList.toggle('stream',!O&&!o.summaryDone);bindTs($('#summary'));
+  const secs=o.sections||[];
   if(!v){$('#secs').innerHTML=secs.map((s,i)=>`<div class="row flat"><span class="ts">¶${i+1}</span><span class="pb"></span><span class="nd"></span><span class="n">${esc(s.label)}</span></div>`).join('');return}
   let ci=0;secs.forEach((s,i)=>{if((s.t??0)<=T)ci=i});
-  const sig=ci+'|'+Math.floor(T/4)+'|'+secs.length+'|'+(O.moments||[]).length;if(!force&&sig===ovSig)return;ovSig=sig;const end=i=>(secs[i+1]?.t)??P.dur;
-  const ms=O.moments||[];
+  const sig=ci+'|'+Math.floor(T/4)+'|'+secs.length+'|'+(o.moments||[]).length;if(!force&&sig===ovSig)return;ovSig=sig;const end=i=>(secs[i+1]?.t)??P.dur;
+  const ms=o.moments||[];
   $('#secs').innerHTML=secs.map((s,i)=>{const n=ms.filter(m=>m.t!=null&&m.t>=(s.t??0)&&m.t<end(i)).length;
     const pct=i<ci?100:i>ci?0:Math.min(100,(T-(s.t??0))/Math.max(1,end(i)-(s.t??0))*100);
     return `<div class="row ${i<ci?'done':''} ${i===ci?'cur':''}" data-t="${s.t??0}"><span class="ts">${fmt(s.t)}</span><span class="pb"><i style="height:${pct}%"></i></span><span class="nd"></span><span class="n">${esc(s.label)}</span>${n?`<span class="c">${n} ${n>1?'notes':'note'}</span>`:''}</div>`}).join('');
   $$('#secs .row').forEach(e=>e.onclick=()=>post({type:'seek',t:+e.dataset.t}))}
 
 let shownMoments=new Set();
-function renderMoments(){if(!O){$('#feed').innerHTML='<div class="empty">Terms, claims and takeaways collect here.</div>';$('#mcount').textContent='';return}
-  const v=P.kind==='video',all=(O.moments||[]).slice().sort((a,b)=>(b.t??-1)-(a.t??-1));
+function renderMoments(){const o=O||D;if(!o){$('#feed').innerHTML='<div class="empty">Terms, claims and takeaways collect here.</div>';$('#mcount').textContent='';return}
+  const v=P.kind==='video',all=(o.moments||[]).slice().sort((a,b)=>(b.t??-1)-(a.t??-1));
   const vis=all.filter(m=>!v||m.t==null||m.t<=T+1),ahead=all.length-vis.length;
   const key=vis.map(m=>m.name).join('|')+filter;if($('#feed').dataset.key===key)return;$('#feed').dataset.key=key;
-  const shown=vis.filter(m=>filter==='all'||m.k===filter);
-  $('#feed').innerHTML=shown.map((m,i)=>{const fresh=!shownMoments.has(m.name)&&shownMoments.size;
-    return `<div class="ent${fresh?' fresh':''}" data-k="${esc(m.k)}" data-i="${i}" style="--i:${Math.min(i,8)}"><div class="h"><span class="nm"><mark>${esc(m.name)}</mark></span><span class="tag">${KIND[m.k]||m.k}</span>${m.t!=null?`<span class="ts">${fmt(m.t)}</span>`:''}</div><div class="one">${esc(m.short)}</div><div class="body"><div><div class="in">${md(m.long||'')}</div></div></div></div>`}).join('')
+  const shown=vis.filter(m=>filter==='all'||m.k===filter),was=new Set([...$$('#feed .ent.open')].map(e=>e.dataset.n));
+  $('#feed').innerHTML=shown.map((m,i)=>{const seen=shownMoments.has(m.name),fresh=O&&!seen&&shownMoments.size;
+    return `<div class="ent${fresh?' fresh':''}${seen?' still':''}${was.has(m.name)?' open':''}" data-n="${esc(m.name)}" data-k="${esc(m.k)}" data-i="${i}" style="--i:${Math.min(i,8)}"><div class="h"><span class="nm"><mark>${esc(m.name)}</mark></span><span class="tag">${KIND[m.k]||m.k}</span>${m.t!=null?`<span class="ts">${fmt(m.t)}</span>`:''}</div><div class="one">${esc(m.short)}</div><div class="body"><div><div class="in">${md(m.long||'')}</div></div></div></div>`}).join('')
     +(ahead?`<div class="more">${ahead} more as the video plays</div>`:'')||'<div class="empty">Nothing yet.</div>';
   vis.forEach(m=>shownMoments.add(m.name));
   $$('#feed .ent').forEach(e=>{e.onclick=()=>e.classList.toggle('open');bindTs(e)});$('#mcount').textContent=vis.length||'';moveBar();
-  NX.emit('moments',$('#feed'),shown)}
+  if(O)NX.emit('moments',$('#feed'),shown)}
 
 function renderCtx(){renderSel();if(!P)return;const v=P.kind==='video',c=[];
   if(P.sel)c.push(['sel','“'+(P.sel.length>40?P.sel.slice(0,38)+'…':P.sel)+'”']);
@@ -247,9 +282,9 @@ addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();post({typ
 const scrollChat=()=>{$('#chat').scrollTop=1e6};
 
 /* ---------- API called from Swift ---------- */
-function clearAll(){NX.emit('clear');P=null;O=null;ovSig='';$('#over').classList.add('idle');$('#feed').dataset.key='';
+function clearAll(){NX.emit('clear');P=null;O=null;D=null;dTxt='';reading=false;ovSig='';$('#over').classList.add('idle');$('#feed').dataset.key='';
   for(const id of ['summary','secs','feed','sources','log','sugs','ctx','idx','mcount','notePath','host'])$('#'+id).innerHTML='';
-  $('#noteBox').innerHTML='<div class="empty">Nothing saved for this page.</div>';renderSel()}
+  $('#noteBox').innerHTML='<div class="empty">Nothing saved for this page.</div>';renderSel();renderLoad()}
 function renderNote(n){const b=$('#noteBox');if(!n||!n.exists){b.innerHTML='<div class="empty">Nothing saved for this page yet.</div>';return}
   b.innerHTML=`<div class="nt"><b>${esc(n.name)}</b><small>${n.parts.map(esc).join(' · ')||'empty'}${n.terms?` · ${n.terms} terms to review`:''}${n.qa?` · ${n.qa} Q&amp;A`:''}</small>
     <button class="btn" id="openNote">Open in Obsidian</button></div>`;$('#openNote').onclick=()=>post({type:'opencurnote'})}
@@ -263,14 +298,17 @@ window.naxus={
     $('#host').textContent=host;$('#title').textContent='Blocked';$('#unblk').onclick=()=>post({type:'unblock',host});tab('over')},
   private(){clearAll();$('#notice').innerHTML='<div class="blocked"><b>Private window.</b><br>Naxus ignores Incognito and Private windows.</div>';$('#host').textContent='';$('#title').textContent='Private window';tab('over')},
   open(o){document.documentElement.classList.toggle('nopen',o);if(o)setTimeout(()=>$('#in').focus(),60);NX.emit('open',o)},
-  reset(p){ovSig='';$('#over').classList.remove('idle');P=p;O=null;T=p.t||0;S={tx:p.kind==='video'?'load':'none',lines:0,ov:'load'};shownMoments=new Set();$('#feed').dataset.key='';
+  reading(){clearAll();reading=true;$('#notice').innerHTML='';$('#title').textContent='Reading tab…';$('#crumb .fav').style.background='';renderLoad()},
+  overviewPart(d){if(O)return;dTxt+=d;if(!dRaf)dRaf=requestAnimationFrame(drawDraft)},
+  reset(p){ovSig='';reading=false;D=null;dTxt='';$('#over').classList.remove('idle');P=p;O=null;T=p.t||0;S={tx:p.kind==='video'?'load':'none',lines:0,ov:'load'};shownMoments=new Set();$('#feed').dataset.key='';
     $('#notice').innerHTML='';$('#crumb .fav').style.background=favColor(p.host);$('#host').textContent=p.host.replace(/^www\./,'');$('#title').textContent=p.title;
     $('#notePath').textContent=(PREF.vaultSave===false?'Notes → ':'Saving to vault · ')+p.note;$('#log').innerHTML='';
-    renderSources();renderOverview();renderMoments();renderCtx();renderSugs();NX.emit('reset',p)},
-  setStatus(s){S=s;renderSources();renderOverview();renderCtx();NX.emit('status',s)},
+    renderSources();renderOverview();renderMoments();renderCtx();renderSugs();renderLoad();NX.emit('reset',p)},
+  setStatus(s){S=s;if(s.ov==='err'){D=null;dTxt='';renderMoments()}renderSources();renderOverview();renderCtx();renderLoad();NX.emit('status',s)},
   side(s){document.documentElement.classList.toggle('onleft',s==='left')},
   origin(x,y){const r=document.documentElement.style;r.setProperty('--ox',x+'%');r.setProperty('--oy',y+'%')},
-  setOverview(o){const ov=$('#over');ov.classList.add('arrive');setTimeout(()=>ov.classList.remove('arrive'),700);ovSig='';O=o;S.ov='ok';shownMoments=new Set((o.moments||[]).filter(m=>P.kind!=='video'||m.t==null||m.t<=T+1).map(m=>m.name));
+  setOverview(o){const ov=$('#over');if(!D){ov.classList.add('arrive');setTimeout(()=>ov.classList.remove('arrive'),700);shownMoments=new Set((o.moments||[]).filter(m=>P.kind!=='video'||m.t==null||m.t<=T+1).map(m=>m.name))}
+    ovSig='';O=o;D=null;dTxt='';S.ov='ok';$('#feed').dataset.key='';renderLoad();
     renderSources();renderOverview();renderMoments();NX.emit('overview',o)},
   setTime(t){T=t;if(!P)return;renderOverview();renderMoments();renderCtx();NX.emit('time',t);
     if(P.kind==='video'){const r=$$('.src')[1];if(r)r.querySelector('.st').textContent=fmt(T)+' / '+fmt(P.dur)}},
@@ -284,12 +322,12 @@ window.naxus={
   chatDone(r){if(streamEl)finishAi(streamEl,r.text,r.sources,lastQ);streamEl=null;scrollChat()},
   chatError(m){if(streamEl)streamEl.remove();streamEl=null;$('#log').insertAdjacentHTML('beforeend',`<div class="msg err">${esc(m)}</div>`);tab('chat');scrollChat()},
   saved(path){$('#toastTxt').textContent='Saved to '+path;const t=$('#toast');t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)},
-  needsJS(b){const safari=/Safari/.test(b);tab('over');
+  needsJS(b){const safari=/Safari/.test(b);reading=false;renderLoad();tab('over');
     $('#notice').innerHTML=`<div class="note"><b>One setting so Naxus can read ${esc(b)}.</b><br>${safari
       ?'Safari → Settings → Advanced → tick <b>Show features for web developers</b>, then <b>Develop → Allow JavaScript from Apple Events</b>.'
       :'In '+esc(b)+': <b>View → Developer → Allow JavaScript from Apple Events</b>.'}<br><button class="btn" id="retryJS">I turned it on</button></div>`;
     $('#retryJS').onclick=()=>post({type:'retry'})},
-  error(m){$('#notice').innerHTML=`<div class="note">${esc(m)}<br><button class="btn" id="retryE">Try again</button></div>`;$('#retryE').onclick=()=>post({type:'retry'})}
+  error(m){reading=false;renderLoad();$('#notice').innerHTML=`<div class="note">${esc(m)}<br><button class="btn" id="retryE">Try again</button></div>`;$('#retryE').onclick=()=>post({type:'retry'})}
 };
 </script>
 <script src="explain.js"></script><script src="verify.js"></script><script src="cards.js"></script><script src="recall.js"></script><script src="lang.js"></script>
